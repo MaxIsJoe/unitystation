@@ -469,6 +469,8 @@ namespace US13.Managers.NetworkManagement
 		public override void OnStartServer()
 		{
 			IsServer = true;
+			var gameConfig = GameConfigManager.Instance == null ? null : GameConfigManager.GameConfig;
+			GetComponent<CustomInterestManagement>()?.Configure(gameConfig);
 			base.OnStartServer();
 			NetworkManagerExtensions.RegisterServerHandlers();
 			// Fixes loading directly into the station scene

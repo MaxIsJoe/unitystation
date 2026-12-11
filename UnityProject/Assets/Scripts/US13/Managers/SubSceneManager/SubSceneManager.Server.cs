@@ -5,6 +5,7 @@ using System.Linq;
 using Logs;
 using Mirror;
 using UnityEngine.SceneManagement;
+using US13.Core.Networking;
 using US13.Messages.Server;
 using US13.Tilemaps.Behaviours.Layers;
 
@@ -37,8 +38,8 @@ namespace US13.Managers.SubSceneManager
 		/// <param name="connToAdd"></param>
 		void AddObserverToAllObjects(NetworkConnectionToClient connToAdd, Scene sceneContext)
 		{
-			SyncPlayerData(connToAdd, sceneContext).Forget(e => Logs.Loggy.Error(e.ToString()));
 			AddObservableSceneToConnection(connToAdd, sceneContext);
+			SyncPlayerData(connToAdd, sceneContext).Forget(e => Logs.Loggy.Error(e.ToString()));
 		}
 
 		/// Sync init data with specific scenes
@@ -90,7 +91,14 @@ namespace US13.Managers.SubSceneManager
 				if (connToAdd.identity == null) //connection dc midway, we're out
 					return;
 
-				n.AddPlayerObserver(connToAdd);
+				if (NetworkServer.aoi is CustomInterestManagement interest)
+				{
+					interest.AddSceneObserver(n, connToAdd);
+				}
+				else
+				{
+					n.AddPlayerObserver(connToAdd);
+				}
 
 				if (Stopwatch.ElapsedMilliseconds >= 10)
 				{

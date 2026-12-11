@@ -3,6 +3,7 @@ using UnityEngine;
 using US13.Managers;
 using US13.Managers.MatrixManager;
 using US13.Player;
+using US13.Tilemaps.Behaviours.Objects;
 using US13.Tilemaps.Utils;
 using Util;
 
@@ -41,7 +42,12 @@ namespace US13.Core.Sound
 		/// <returns></returns>
 		public static bool IsObstructedOrDistant(SoundSpawn sound)
 		{
-			Vector3Int playerPos = PlayerManager.LocalPlayerObject.TileWorldPosition().To3Int();
+			// During loading the local player can still be the lobby viewer.
+			var listener = PlayerManager.LocalPlayerObject;
+			if (listener == null || !listener.TryGetComponent<RegisterTile>(out var listenerTile)) return false;
+
+			Vector3Int playerPos = listenerTile.WorldPosition;
+			playerPos.z = 0;
 			Vector3Int sourcePos = sound.transform.position.CutToInt();
 
 			if ((playerPos - sourcePos).magnitude > DISTANT_SOUND_DISTANCE) return true;

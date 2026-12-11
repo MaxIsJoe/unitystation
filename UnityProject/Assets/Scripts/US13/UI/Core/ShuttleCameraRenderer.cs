@@ -1,10 +1,12 @@
 using UnityEngine;
 using US13.Core.Lighting_System;
 using US13.Core.Transform;
+using US13.Managers.MatrixManager;
 using US13.Managers.NetworkManagement;
 using US13.Player;
 using US13.PlayerPrefs;
 using US13.Shuttles;
+using US13.Tilemaps.Behaviours.Layers;
 
 namespace US13.UI.Core
 {
@@ -23,6 +25,7 @@ namespace US13.UI.Core
 		public LightingSystem LightingSystem;
 
 		private Vector3 MatrixCashedPosition;
+		private Material matrixOutlineMaterial;
 
 		public static bool RotateCamera = true;
 
@@ -118,6 +121,7 @@ namespace US13.UI.Core
 			// Make sure the RenderTexture is active
 			RenderTexture.active = renderTexture;
 			materialRadarGreen.SetTexture("_SecondTex", texture);
+			DrawMatrixOutlines();
 			// Create a new Texture2D and read the pixels from the RenderTexture
 			Intermediatetexture.ReadPixels(new Rect(0, 0, renderTexture.width, renderTexture.height), 0, 0);
 			Intermediatetexture.Apply();
@@ -129,6 +133,55 @@ namespace US13.UI.Core
 			texture.Apply();
 
 			RenderTexture.active = null;
+		}
+
+		private void DrawMatrixOutlines()
+		{
+			if (MatrixManager.Instance == null) return;
+			var player = PlayerManager.LocalPlayerObject;
+			var currentMatrix = player != null ? player.GetComponentInParent<Matrix>() : null;
+			foreach (var info in MatrixManager.Instance.ActiveMatricesList)
+			{
+				if (info.Matrix == null) continue;
+				var map = info.Matrix.MetaTileMap;
+				if (map.BubblingBounds is not BoundsInt bounds || info.Matrix == currentMatrix) continue;
+				if (matrixOutlineMaterial == null)
+				{
+					var shader = Shader.Find("Hidden/Internal-Colored");
+					if (shader == null) return;
+					matrixOutlineMaterial = new Material(shader);
+					matrixOutlineMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+					matrixOutlineMaterial.SetInt("_ZWrite", 0);
+				}
+				if (!matrixOutlineMaterial.SetPass(0)) return;
+				GL.PushMatrix();
+				GL.LoadOrtho();
+				GL.Begin(GL.LINES);
+				GL.Color(Color.white);
+				var bottomLeft = new Vector3Int(bounds.xMin, bounds.yMin, 0);
+				var bottomRight = new Vector3Int(bounds.xMax, bounds.yMin, 0);
+				var topRight = new Vector3Int(bounds.xMax, bounds.yMax, 0);
+				var topLeft = new Vector3Int(bounds.xMin, bounds.yMax, 0);
+				DrawOutlineEdge(bottomLeft, bottomRight);
+				DrawOutlineEdge(bottomRight, topRight);
+				DrawOutlineEdge(topRight, topLeft);
+				DrawOutlineEdge(topLeft, bottomLeft);
+				GL.End();
+				GL.PopMatrix();
+
+				void DrawOutlineEdge(Vector3Int from, Vector3Int to)
+				{
+					var start = renderCamera.WorldToViewportPoint(map.CellToWorld(from));
+					var end = renderCamera.WorldToViewportPoint(map.CellToWorld(to));
+					GL.Vertex3(start.x, start.y, 0);
+					GL.Vertex3(end.x, end.y, 0);
+				}
+			}
+		}
+
+		private void OnDestroy()
+		{
+			if (matrixOutlineMaterial != null) Destroy(matrixOutlineMaterial);
 		}
 	}
 }

@@ -790,7 +790,6 @@ namespace US13.Core.Sprite_Handler
 				if (NetworkThis)
 				{
 					networkIdentity = SpriteHandlerManager.GetRecursivelyANetworkBehaviour(gameObject);
-					SpriteHandlerManager.RegisterHandler(networkIdentity, this);
 				}
 
 				if (randomInitialSprite && CatalogueCount > 0)
@@ -811,6 +810,12 @@ namespace US13.Core.Sprite_Handler
 					{
 						PushClear();
 					}
+				}
+
+				// Registering can immediately apply queued network state. Do it after the prefab defaults.
+				if (NetworkThis)
+				{
+					SpriteHandlerManager.RegisterHandler(networkIdentity, this);
 				}
 			}
 		}
@@ -833,6 +838,11 @@ namespace US13.Core.Sprite_Handler
 			if (Application.isPlaying == false)
 			{
 				return;
+			}
+
+			if (!ReferenceEquals(networkIdentity, null))
+			{
+				SpriteHandlerManager.UnRegisterHandler(networkIdentity, this);
 			}
 
 			if (SpriteHandlerManager.Instance)

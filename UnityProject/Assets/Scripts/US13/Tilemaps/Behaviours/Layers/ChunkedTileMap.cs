@@ -8,7 +8,7 @@ namespace US13.Tilemaps.Behaviours.Layers
 {
 	public class ChunkedTileMap<T> : IEnumerable<T> where T : class
 	{
-		private const int ChunkSize = 32;
+		internal const int ChunkSize = 32;
 
 		private readonly int MaxChunkRangeBeforeDictionaryBackup = 64;
 
@@ -31,6 +31,28 @@ namespace US13.Tilemaps.Behaviours.Layers
 			MaxChunkRangeBeforeDictionaryBackup = InMaxChunkRangeBeforeDictionaryBackup;
 			MaxChunkTileRange = MaxChunkRangeBeforeDictionaryBackup * ChunkSize;
 			allChunks = new[] { chunksXY, chunksXnY, chunksnXY, chunksnXnY };
+		}
+
+		internal void ReleaseChunk(Vector3Int origin)
+		{
+			var quadrant = origin.x >= 0
+				? (origin.y >= 0 ? chunksXY : chunksXnY)
+				: (origin.y >= 0 ? chunksnXY : chunksnXnY);
+			int chunkX = Mathf.Abs(origin.x / ChunkSize);
+			int chunkY = Mathf.Abs(origin.y / ChunkSize);
+			if (chunkX < quadrant.Count && quadrant[chunkX] is { } column && chunkY < column.Count)
+			{
+				column[chunkY] = null;
+			}
+
+			if (Mathf.Abs(origin.x) < MaxChunkTileRange && Mathf.Abs(origin.y) < MaxChunkTileRange) return;
+			for (int x = origin.x; x < origin.x + ChunkSize; x++)
+			{
+				for (int y = origin.y; y < origin.y + ChunkSize; y++)
+				{
+					OverflowDictionary.Remove(new Vector3Int(x, y, 0));
+				}
+			}
 		}
 
 		public bool ContainsKey(Vector3Int position)

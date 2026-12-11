@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Mirror;
 using UnityEngine;
+using US13.Core.Networking;
 using US13.Managers.NetworkManagement;
 using US13.Tilemaps.Behaviours.Layers;
 using US13.Tilemaps.Behaviours.Meta;
@@ -25,9 +26,11 @@ namespace US13.Messages.Server
 			if (CustomNetworkManager.IsServer) return;
 			LoadNetworkObject(msg.MatrixSyncNetID);
 
+			if (NetworkObject == null) return;
 			var MetaDataLayer = NetworkObject.transform.parent.GetComponentInChildren<MetaDataLayer>();
 			foreach (var Change in msg.Changes)
 			{
+				if (!MetaDataLayer.Matrix.MetaTileMap.AcceptsBubblingTile(Change.Position)) continue;
 				var node = MetaDataLayer.Get(Change.Position);
 				node.IsSlippery = Change.IsSlippy;
 				node.IsIceSlippy = Change.IsIceSlippy;
@@ -89,7 +92,20 @@ namespace US13.Messages.Server
 					MatrixSyncNetID = netID,
 					Changes = Changes
 				};
-				SendToAll(msg);
+				if (CustomInterestManagement.BubblingEnabled && NetworkServer.aoi is CustomInterestManagement interest)
+				{
+					foreach (var connection in NetworkServer.connections.Values)
+					{
+						if (!connection.isReady || !CustomInterestManagement.StreamsTo(connection)) continue;
+						var visible = Changes.FindAll(change => interest.ObservesCell(connection, netID, change.Position));
+						if (visible.Count == 0) continue;
+						SendTo(connection, new NetMessage { MatrixSyncNetID = netID, Changes = visible });
+					}
+				}
+				else
+				{
+					SendToAll(msg);
+				}
 			}
 		}
 

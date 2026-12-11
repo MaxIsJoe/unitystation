@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Mirror;
 using UnityEngine;
+using US13.Core.Networking;
 using US13.Managers.NetworkManagement;
 using US13.Managers.UpdateManager;
 using US13.Messages.Server;
@@ -63,7 +64,14 @@ namespace US13.Tilemaps.Behaviours.Meta
 		{
 			if (frameChangeList.List.Count > 0)
 			{
-				UpdateTileMessage.SendTo(gameObject, null, frameChangeList);
+				if (CustomInterestManagement.BubblingEnabled && NetworkServer.aoi is CustomInterestManagement interest)
+				{
+					interest.SendTileChanges(networkMatrix.matrix, frameChangeList);
+				}
+				else
+				{
+					UpdateTileMessage.SendTo(gameObject, null, frameChangeList);
+				}
 			}
 
 			frameChangeList.List.Clear();
@@ -86,6 +94,7 @@ namespace US13.Tilemaps.Behaviours.Meta
 		[Server]
 		public void UpdateNewPlayer(NetworkConnection requestedBy)
 		{
+			if (requestedBy is NetworkConnectionToClient connection && CustomInterestManagement.StreamsTo(connection)) return;
 			if (changeList.List.Count > 0)
 			{
 				UpdateTileMessage.SendTo(gameObject, requestedBy, changeList);

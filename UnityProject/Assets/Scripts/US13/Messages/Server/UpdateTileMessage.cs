@@ -82,6 +82,7 @@ namespace US13.Messages.Server
 			tileChangerManager.ClientReceivedTiles = true;
 			foreach (var Change in msg.Changes)
 			{
+				if (!tileChangerManager.AcceptsBubblingTile(Change.Position)) continue;
 				if (Change.TileType == TileType.None)
 				{
 					tileChangerManager.RemoveTileWithlayer(Change.Position, Change.layerType, true);
@@ -98,20 +99,17 @@ namespace US13.Messages.Server
 		{
 			if (changeList == null || changeList.List.Count == 0)  return;
 			var netID = managerSubject.GetComponent<NetworkedMatrix>().MatrixSync.netId;
-			var chunks = changeList.List.ToArray().Chunk(MAX_CHANGES_PER_MESSAGE).ToList();
-			foreach (var changeChunk in chunks)
+			SendChanges(netID, recipient, changeList.List.Select(change => new DelayedData(change)));
+		}
+
+		internal static void SendChanges(uint netID, NetworkConnection recipient, IEnumerable<DelayedData> changes)
+		{
+			foreach (var changeChunk in changes.Chunk(MAX_CHANGES_PER_MESSAGE))
 			{
-				List<DelayedData> Changes = new List<DelayedData>();
-
-				foreach (var tileChangeEntry in changeChunk)
-				{
-					Changes.Add(new DelayedData(tileChangeEntry));
-				}
-
 				NetMessage msg = new NetMessage
 				{
 					MatrixSyncNetID = netID,
-					Changes = Changes
+					Changes = changeChunk.ToList()
 				};
 
 				if (recipient == null)

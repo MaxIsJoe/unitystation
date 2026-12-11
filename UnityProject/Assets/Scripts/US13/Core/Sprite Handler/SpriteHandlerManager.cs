@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Logs;
 using Mirror;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using US13.Core.Lifecycle;
+using US13.Core.Networking;
 using US13.Messages.Server.SpritesMessages;
 using US13.UI.Systems.MainHUD.UI_Bottom;
 using Util;
@@ -129,7 +131,7 @@ namespace US13.Core.Sprite_Handler
 		public static void UnRegisterHandler(NetworkIdentity networkIdentity, SpriteHandler spriteHandler)
 		{
 			if (spriteHandler == null) return;
-			if (networkIdentity == null)
+			if (ReferenceEquals(networkIdentity, null))
 			{
 				if (spriteHandler?.transform?.parent != null)
 				{
@@ -147,9 +149,10 @@ namespace US13.Core.Sprite_Handler
 
 			if (PresentSprites.TryGetValue(networkIdentity, out var Container))
 			{
-				if (Container.ContainsKey(spriteHandler.name)) //Keep the if for debugging purposes
+				if (Container.TryGetValue(spriteHandler.name, out var registered) && ReferenceEquals(registered, spriteHandler))
 				{
 					Container.Remove(spriteHandler.name);
+					if (Container.Count == 0) PresentSprites.Remove(networkIdentity);
 				}
 			}
 		}
@@ -199,7 +202,8 @@ namespace US13.Core.Sprite_Handler
 
 			if (PresentSprites[networkIdentity].ContainsKey(spriteHandler.name))
 			{
-				if (PresentSprites[networkIdentity][spriteHandler.name] != spriteHandler)
+				var registered = PresentSprites[networkIdentity][spriteHandler.name];
+				if (registered != null && registered != spriteHandler)
 				{
 					Loggy.Error(
 						"SpriteHandler has the same name as another SpriteHandler on the game object > " + spriteHandler.name + " On parent > " +
@@ -213,8 +217,35 @@ namespace US13.Core.Sprite_Handler
 
 		public void UpdateNewPlayer(NetworkConnection requestedBy)
 		{
-			SpriteUpdateMessage.SendToSpecified(requestedBy, NewClientChanges);
+			var changes = requestedBy is NetworkConnectionToClient connection &&
+			              CustomInterestManagement.StreamsTo(connection)
+				? VisibleChanges(NewClientChanges, connection)
+				: NewClientChanges;
+			SpriteUpdateMessage.SendToSpecified(requestedBy, changes);
 			SpriteUpdateMessage.SendToSpecified(requestedBy, SpecialNewClientChanges);
+		}
+
+		private static Dictionary<SpriteHandler, SpriteChange> VisibleChanges(
+			Dictionary<SpriteHandler, SpriteChange> changes, NetworkConnectionToClient connection)
+		{
+			return changes.Where(change => change.Key != null &&
+				change.Key.GetMasterNetID() is { } identity && identity != null &&
+				identity.observers.ContainsKey(connection.connectionId))
+				.ToDictionary(change => change.Key, change => change.Value);
+		}
+
+		internal void SendObserverState(NetworkIdentity identity, NetworkConnectionToClient connection)
+		{
+			if (!PresentSprites.TryGetValue(identity, out var handlers)) return;
+			var changes = new Dictionary<SpriteHandler, SpriteChange>();
+			foreach (var handler in handlers.Values)
+			{
+				if (handler != null && NewClientChanges.TryGetValue(handler, out var change))
+				{
+					changes[handler] = change;
+				}
+			}
+			SpriteUpdateMessage.SendToSpecified(connection, changes);
 		}
 
 		public void UpdateSpecialNewPlayer(NetworkConnection requestedBy)
@@ -251,7 +282,18 @@ namespace US13.Core.Sprite_Handler
 				//655.34‬ changes
 				//worst-case scenario 600
 				//maybe bring down to 500
-				SpriteUpdateMessage.SendToAll(QueueChanges);
+				if (CustomInterestManagement.BubblingEnabled)
+				{
+					foreach (var connection in NetworkServer.connections.Values)
+					{
+						if (!connection.isReady || !CustomInterestManagement.StreamsTo(connection)) continue;
+						SpriteUpdateMessage.SendToSpecified(connection, VisibleChanges(QueueChanges, connection));
+					}
+				}
+				else
+				{
+					SpriteUpdateMessage.SendToAll(QueueChanges);
+				}
 			}
 
 			if (SpecialQueueChanges.Count > 0)

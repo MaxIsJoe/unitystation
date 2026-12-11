@@ -34,7 +34,7 @@ namespace US13.Messages.Server
 			if (!CustomNetworkManager.IsServer)
 			{
 				LoadMultipleObjects(new uint[]{msg.Storage, msg.Item});
-				if (NetworkObjects[0] == null) return;
+				if (NetworkObjects[0] == null || (msg.Item != NetId.Invalid && NetworkObjects[1] == null)) return;
 
 				ItemSlot slot = null;
 				if (msg.SlotIndex == -1)

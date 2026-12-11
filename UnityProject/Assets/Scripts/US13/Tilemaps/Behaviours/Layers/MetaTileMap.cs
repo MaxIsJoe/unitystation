@@ -8,12 +8,14 @@ using Logs;
 using SecureStuff;
 using UnityEngine;
 using US13._3D;
+using US13.Core.Networking;
 using US13.Core.Physics;
 using US13.Health.Objects;
 using US13.Managers;
 using US13.Managers.MatrixManager;
 using US13.Managers.NetworkManagement;
 using US13.Managers.UpdateManager;
+using US13.Messages.Server;
 using US13.Objects;
 using US13.ScriptableObjects;
 using US13.Shuttles;
@@ -91,6 +93,123 @@ namespace US13.Tilemaps.Behaviours.Layers
 
 
 		public bool ClientReceivedTiles = false;
+
+		internal BoundsInt? BubblingBounds { get; private set; }
+		private readonly HashSet<Vector3Int> loadedBubblingChunks = new();
+
+		internal void SetBubblingBounds(BoundsInt bounds)
+		{
+			bool firstShell = BubblingBounds == null;
+			BubblingBounds = bounds;
+			if (firstShell)
+			{
+				var bakedChunks = new HashSet<Vector3Int>();
+				foreach (var layer in LayersKeys)
+				{
+					if (layer == LayerType.Objects) continue;
+					foreach (var tile in PresentTiles[(int)layer])
+					{
+						bakedChunks.Add(TileBubbling.ChunkOrigin(tile.LocalPosition));
+					}
+					foreach (var stack in MultilayerPresentTiles[(int)layer])
+					{
+						foreach (var tile in stack)
+						{
+							if (tile != null) bakedChunks.Add(TileBubbling.ChunkOrigin(tile.LocalPosition));
+						}
+					}
+				}
+				foreach (var origin in bakedChunks) ClearBubblingChunk(origin);
+			}
+		}
+
+		internal void LoadBubblingChunk(Vector3Int origin)
+		{
+			loadedBubblingChunks.Add(origin);
+		}
+
+		internal void UnloadBubblingChunk(Vector3Int origin)
+		{
+			if (!loadedBubblingChunks.Remove(origin)) return;
+			ClearBubblingChunk(origin);
+			matrix.MetaDataLayer.Nodes.ReleaseChunk(origin);
+		}
+
+		internal bool AcceptsBubblingTile(Vector3Int cell)
+		{
+			return BubblingBounds == null || loadedBubblingChunks.Contains(TileBubbling.ChunkOrigin(cell));
+		}
+
+		internal List<UpdateTileMessage.DelayedData> GetBubblingChunk(Vector3Int origin)
+		{
+			var result = new List<UpdateTileMessage.DelayedData>();
+			foreach (var layer in LayersKeys)
+			{
+				if (layer == LayerType.Objects) continue;
+				ReadBubblingChunk(origin, layer, tile => result.Add(new UpdateTileMessage.DelayedData(
+					tile.LocalPosition, tile.layerTile.TileType, tile.layerTile.name, tile.transformMatrix, tile.Colour, layer)));
+			}
+			return result;
+		}
+
+		private void ClearBubblingChunk(Vector3Int origin)
+		{
+			foreach (var layer in LayersKeys)
+			{
+				if (layer == LayerType.Objects) continue;
+				var cells = new List<Vector3Int>();
+				ReadBubblingChunk(origin, layer, tile => cells.Add(tile.LocalPosition));
+				foreach (var cell in cells)
+				{
+					RemoveTileWithlayer(cell, layer, DropItems: false);
+				}
+			}
+
+			// Removing solid tiles can visit the effects layer, so release its storage after all removals.
+			lock (PresentTiles)
+			{
+				foreach (var layer in LayersKeys)
+				{
+					if (layer != LayerType.Objects) PresentTiles[(int)layer].ReleaseChunk(origin);
+				}
+			}
+			lock (MultilayerPresentTiles)
+			{
+				foreach (var layer in LayersKeys)
+				{
+					if (layer != LayerType.Objects) MultilayerPresentTiles[(int)layer].ReleaseChunk(origin);
+				}
+			}
+		}
+
+		private void ReadBubblingChunk(Vector3Int origin, LayerType layer, Action<TileLocation> read)
+		{
+			var single = PresentTiles[(int)layer];
+			var multi = MultilayerPresentTiles[(int)layer];
+			bool layered = layer.IsMultilayer();
+			lock (layered ? (object)MultilayerPresentTiles : PresentTiles)
+			{
+				for (int x = origin.x; x < origin.x + TileBubbling.ChunkSize; x++)
+				{
+					for (int y = origin.y; y < origin.y + TileBubbling.ChunkSize; y++)
+					{
+						var cell = new Vector3Int(x, y, 0);
+						if (layered)
+						{
+							if (!multi.TryGetValue(cell, out var stack)) continue;
+							foreach (var tile in stack)
+							{
+								if (tile?.layerTile != null) read(tile);
+							}
+						}
+						else if (single.TryGetValue(cell, out var tile) && tile.layerTile != null)
+						{
+							read(tile);
+						}
+					}
+				}
+			}
+		}
 
 		/// <summary>
 		/// Use this dictionary only if performance isn't critical, otherwise try using arrays below
@@ -436,7 +555,7 @@ namespace US13.Tilemaps.Behaviours.Layers
 				}
 			}
 
-			if (tileLocation.layer.LayerType == LayerType.Base)
+			if (tileLocation.layer.LayerType == LayerType.Base && AcceptsBubblingTile(tileLocation.LocalPosition))
 			{
 				tileLocation.layer.TilemapDamage.SwitchObjectsMatrixAt(tileLocation.LocalPosition);
 			}

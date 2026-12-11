@@ -12,6 +12,7 @@ using US13.Core.Addressables;
 using US13.Core.Factories;
 using US13.Core.GameGizmos;
 using US13.Core.Lifecycle;
+using US13.Core.Networking;
 using US13.Core.Transform;
 using US13.Core.Utils;
 using US13.HealthV2;
@@ -150,7 +151,22 @@ namespace US13.Tilemaps.Behaviours.Layers
 		[Server]
 		public void UpdateNewPlayer(NetworkConnection requestedBy)
 		{
+			if (requestedBy is NetworkConnectionToClient connection && CustomInterestManagement.StreamsTo(connection)) return;
 			MetaDataLayerMessage.SendTo(gameObject, requestedBy, ChangedNodes);
+		}
+
+		internal void SendBubblingChunk(NetworkConnectionToClient connection, Vector3Int origin)
+		{
+			var changes = new Dictionary<Vector3Int, MetaDataNode>();
+			for (int x = origin.x; x < origin.x + TileBubbling.ChunkSize; x++)
+			{
+				for (int y = origin.y; y < origin.y + TileBubbling.ChunkSize; y++)
+				{
+					var cell = new Vector3Int(x, y, 0);
+					if (ChangedNodes.TryGetValue(cell, out var node)) changes.Add(cell, node);
+				}
+			}
+			MetaDataLayerMessage.SendTo(gameObject, connection, changes);
 		}
 
 		private void OnDestroy()

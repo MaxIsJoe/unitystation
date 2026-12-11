@@ -26,24 +26,25 @@ namespace US13.Messages.Server.SpritesMessages
 			ProcessUnprocessedData();
 		}
 
+		private static bool processingPendingUpdates;
+
 		public static void ProcessUnprocessedData()
 		{
-			if (CustomNetworkManager.IsServer)
-				return;
-			List<SpriteUpdateEntry> spriteUpdateList = new List<SpriteUpdateEntry>();
-
-			spriteUpdateList.AddRange(UnprocessedData);
-			for (var i = spriteUpdateList.Count - 1; i >= 0; i--)
+			if (CustomNetworkManager.IsServer || processingPendingUpdates || UnprocessedData.Count == 0) return;
+			processingPendingUpdates = true;
+			var pending = UnprocessedData.ToArray();
+			UnprocessedData.Clear();
+			try
 			{
-				var spriteUpdateEntry = spriteUpdateList[i];
-				if (ProcessEntry(spriteUpdateEntry))
+				foreach (var update in pending)
 				{
-					spriteUpdateList.Remove(spriteUpdateEntry);
+					if (!ProcessEntry(update)) UnprocessedData.Add(update);
 				}
 			}
-
-			UnprocessedData.Clear();
-			UnprocessedData.AddRange(spriteUpdateList);
+			finally
+			{
+				processingPendingUpdates = false;
+			}
 		}
 
 		private static bool ProcessEntry(SpriteUpdateEntry spriteUpdateEntry)
@@ -53,7 +54,7 @@ namespace US13.Messages.Server.SpritesMessages
 			if (networkIdentity == null) return false;
 
 			if (SpriteHandlerManager.PresentSprites.TryGetValue(networkIdentity, out var IdentityObject) == false) return false;
-			if (IdentityObject.TryGetValue(spriteUpdateEntry.name, out var spriteHandler) == false) return false;
+			if (!IdentityObject.TryGetValue(spriteUpdateEntry.name, out var spriteHandler) || spriteHandler == null) return false;
 
 			var argumentIndex = 0;
 			foreach (var spriteOperation in spriteUpdateEntry.call)
@@ -231,6 +232,8 @@ namespace US13.Messages.Server.SpritesMessages
 
 		public static SpriteUpdateMessage.NetMessage Deserialize(this NetworkReader reader)
 		{
+			// Apply older updates before decoding newer updates for a now-registered sprite.
+			SpriteUpdateMessage.ProcessUnprocessedData();
 			var spawned = CustomNetworkManager.IsServer ? NetworkServer.spawned : NetworkClient.spawned;
 			var message = new SpriteUpdateMessage.NetMessage();
 			SpriteUpdateMessage.SpriteUpdateEntry UnprocessedData = null;

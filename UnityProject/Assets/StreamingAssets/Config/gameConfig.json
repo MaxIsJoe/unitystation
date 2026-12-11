@@ -44,5 +44,10 @@
     "LowPopCheckTimeAfterRoundStart": 300,
     "RebootOnAverageFPSOrLower": 20,
     "AccountAPIHost": "prod-api.unitystation.org"
+  },
+  "Server.Bubbling": {
+    "BubblingEnabled": true,
+    "BubblingNearbyChunks": 8,
+    "BubblingObjectRange": 420.0
   }
 }

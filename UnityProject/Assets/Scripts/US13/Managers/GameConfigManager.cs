@@ -14,7 +14,7 @@ namespace US13.Managers
 	/// </summary>
 	public class GameConfigManager : SingletonManager<GameConfigManager>
 	{
-		private GameConfig config;
+		private GameConfig config = new GameConfig();
 
 		public static GameConfig GameConfig => Instance.config;
 
@@ -144,6 +144,11 @@ namespace US13.Managers
 		public float ThrusterKnockdownImmunityCooldown = 5f;
 
 		public bool EnableReactionsGuide = true;
+
+		// Bubbling is selected when the server starts.
+		public bool BubblingEnabled;
+		public int BubblingNearbyChunks = 4;
+		public float BubblingObjectRange = 32f;
 
 		//physics
 		public float ObjectBouncynessMultiplier = 1f;
