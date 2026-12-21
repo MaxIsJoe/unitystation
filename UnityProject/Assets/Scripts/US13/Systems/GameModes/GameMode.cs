@@ -43,6 +43,11 @@ namespace US13.Systems.GameModes
 		/// </summary>
 		public string Name => gameModeName;
 
+		/// <summary>Round policy is available before scenes load and before SetupRound runs.</summary>
+		public virtual bool NonStandardGameplay => false;
+		public virtual Occupation SharedCrewJob => null;
+		public virtual string FixedMainStation => null;
+
 		[SerializeReference, SelectImplementation(typeof(IJoinUIStructure))]
 		private IJoinUIStructure joinUIStructure = new StandardSS13GamemodeJoinStrucutre();
 

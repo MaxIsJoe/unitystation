@@ -36,6 +36,10 @@ namespace US13.Managers
 		/// <returns>A list of JoinedViewers with the JobTypes assigned to them</returns>
 		public List<PlayerSpawnRequest> DetermineJobs(IEnumerable<PlayerInfo> players)
 		{
+			if (GameManager.Instance.GameMode?.SharedCrewJob is Occupation shared)
+				return players.Where(p => PlayerList.Instance.FindPlayerJobBanEntryServer(p.AccountId, shared.JobType, true) == null)
+					.Take(shared.Limit).Select(p => new PlayerSpawnRequest(p, shared, p.RequestedCharacterSettings)).ToList();
+
 			// Reset all player lists
 			playersLeft = players.ToList();
 			missedOutPlayers = new List<PlayerInfo>();

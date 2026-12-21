@@ -8702,7 +8702,7 @@ MonoBehaviour:
       foreverID: "bittermyshinymetalass"
       assetID: 4028350092
     - prefab: {fileID: 3765100369276763683, guid: f0b6cfe588fb07c45a57426f10495383, type: 3}
-      name: "BottleOfCuraçao"
+      name: "BottleOfCuraï¿½ao"
       foreverID: "prettyblueliquor"
       assetID: 459495764
     - prefab: {fileID: 5756046605483951880, guid: 90a56ea1fbd707b419e467845465c793, type: 3}
@@ -10666,7 +10666,7 @@ MonoBehaviour:
       foreverID: "unpoppedcorn"
       assetID: 2464425652
     - prefab: {fileID: 272445629429776247, guid: b6f4927c5fbeade40b684c073301ddaf, type: 3}
-      name: "BéchamelSauce"
+      name: "Bï¿½chamelSauce"
       foreverID: "superwhitestuff"
       assetID: 3011618042
     - prefab: {fileID: 5181558096606861085, guid: 336271ff9db7e6943a8c66b9010f4ef0, type: 3}
@@ -10894,7 +10894,7 @@ MonoBehaviour:
       foreverID: "riceporridge"
       assetID: 1262554981
     - prefab: {fileID: 3814345083302971270, guid: 4a645301759fe3a41b9cdba49b2019b5, type: 3}
-      name: "TöchtaüseRicePorridge"
+      name: "Tï¿½chtaï¿½seRicePorridge"
       foreverID: "icantpronouncethis"
       assetID: 3087178270
     - prefab: {fileID: 3814345083302971270, guid: 62f7e1f0cb91c784d8ea402fc26c9625, type: 3}
@@ -12689,6 +12689,10 @@ MonoBehaviour:
       name: "FilthGenerator"
       foreverID: "b42028d7d036f7343a6a7d3b157d8386"
       assetID: 4276809678
+    - prefab: {fileID: 4268411239725591100, guid: 69a2157c6ee38fdb9759252ab979ecd9, type: 3}
+      name: "RestaurantSeating"
+      foreverID: "69a2157c6ee38fdb9759252ab979ecd9"
+      assetID: 363879345
     - prefab: {fileID: 3084513279336921590, guid: 655d41622d94dce41bde3db8bb18a050, type: 3}
       name: "GenericBlueprintSpawner"
       foreverID: "jaJHnrStOadHXEKKWmwF"
@@ -12757,6 +12761,70 @@ MonoBehaviour:
       name: "PlayerSpawnPoint"
       foreverID: "e58e1fd483fe772468ad2aab4259397d"
       assetID: 1153001472
+    - prefab: {fileID: 7626358645526908842, guid: 68bf6d13928a8e2a55c5d9f24cee6415, type: 3}
+      name: "RestaurantCashierMarker"
+      foreverID: "68bf6d13928a8e2a55c5d9f24cee6415"
+      assetID: 19453056
+    - prefab: {fileID: 7626358645526908842, guid: a0080332d1718a9c201dec17924da595, type: 3}
+      name: "RestaurantQueueMarker"
+      foreverID: "a0080332d1718a9c201dec17924da595"
+      assetID: 2833089265
+    - prefab: {fileID: 7626358645526908842, guid: 6bd4afaf972b00a49df0076a26e8ed93, type: 3}
+      name: "RestaurantTableMarker"
+      foreverID: "6bd4afaf972b00a49df0076a26e8ed93"
+      assetID: 2459574335
+    - prefab: {fileID: 7626358645526908842, guid: fa5934aa60d2821644f777fb11cb37c3, type: 3}
+      name: "RestaurantSeatMarker"
+      foreverID: "fa5934aa60d2821644f777fb11cb37c3"
+      assetID: 1074751533
+    - prefab: {fileID: 7626358645526908842, guid: a827e3effe2a1cd1e82ed4ef847dd133, type: 3}
+      name: "RestaurantSignMarker"
+      foreverID: "a827e3effe2a1cd1e82ed4ef847dd133"
+      assetID: 1760775849
+    - prefab: {fileID: 7626358645526908842, guid: 2c3941fb2e1dc6199380932a2134135d, type: 3}
+      name: "RestaurantPassengerDockMarker"
+      foreverID: "2c3941fb2e1dc6199380932a2134135d"
+      assetID: 2644564820
+    - prefab: {fileID: 7626358645526908842, guid: e379df8f7ebbf0c5d94f5e94237da632, type: 3}
+      name: "RestaurantFreightDockMarker"
+      foreverID: "e379df8f7ebbf0c5d94f5e94237da632"
+      assetID: 3041170382
+    - prefab: {fileID: 7626358645526908842, guid: 19acc171c11acb20e9b95b4f1886ff3d, type: 3}
+      name: "RestaurantEntryMarker"
+      foreverID: "19acc171c11acb20e9b95b4f1886ff3d"
+      assetID: 2686992282
+    - prefab: {fileID: 7626358645526908842, guid: 3b654bfe07dafc882d5abdebc1f6d293, type: 3}
+      name: "RestaurantApproachMarker"
+      foreverID: "3b654bfe07dafc882d5abdebc1f6d293"
+      assetID: 3213025480
+    - prefab: {fileID: 7626358645526908842, guid: 7162f3bea916217bf14dcd5bdcf0297d, type: 3}
+      name: "RestaurantReceivingMarker"
+      foreverID: "7162f3bea916217bf14dcd5bdcf0297d"
+      assetID: 1996351365
+    - prefab: {fileID: 7626358645526908842, guid: 2f61397c70fb1c3dab9cb8b4dbc9acc0, type: 3}
+      name: "RestaurantDropMarker"
+      foreverID: "2f61397c70fb1c3dab9cb8b4dbc9acc0"
+      assetID: 1195908343
+    - prefab: {fileID: 7626358645526908842, guid: 13bf3bbb4f5a56925f86b725edc80395, type: 3}
+      name: "RestaurantFlybyStartMarker"
+      foreverID: "13bf3bbb4f5a56925f86b725edc80395"
+      assetID: 4120459859
+    - prefab: {fileID: 7626358645526908842, guid: d2657544a87612ee5ccaaf5353526dc3, type: 3}
+      name: "RestaurantFlybyEndMarker"
+      foreverID: "d2657544a87612ee5ccaaf5353526dc3"
+      assetID: 1346979133
+    - prefab: {fileID: 7626358645526908842, guid: 7b705a431111334c97801fb90fda71bb, type: 3}
+      name: "RestaurantPassengerSpawnMarker"
+      foreverID: "7b705a431111334c97801fb90fda71bb"
+      assetID: 1246892490
+    - prefab: {fileID: 7626358645526908842, guid: 5a66819ccf725376deb4c15c73ff1393, type: 3}
+      name: "RestaurantCourierSpawnMarker"
+      foreverID: "5a66819ccf725376deb4c15c73ff1393"
+      assetID: 3334604099
+    - prefab: {fileID: 7626358645526908842, guid: 6398ac7df087cccca85d71a9dfd3c51a, type: 3}
+      name: "RestaurantRampMarker"
+      foreverID: "6398ac7df087cccca85d71a9dfd3c51a"
+      assetID: 484496013
     - prefab: {fileID: 1060921075002350452, guid: 500fc59070199404fb9f20bc8c600044, type: 3}
       name: "PlayerSpawnPointMaintRooms"
       foreverID: "500fc59070199404fb9f20bc8c600044"
@@ -19333,6 +19401,10 @@ MonoBehaviour:
       name: "SupplyConsole"
       foreverID: "9965705e0b30db94ab453acb77547175"
       assetID: 4240075442
+    - prefab: {fileID: 9063439616851718856, guid: 17dcd779eec43bd11a98020abe0a269e, type: 3}
+      name: "RestaurantOffice"
+      foreverID: "17dcd779eec43bd11a98020abe0a269e"
+      assetID: 3089738521
     - prefab: {fileID: 6204439814838316695, guid: d3398886fbb591ba4a70e0ef3a79cc71, type: 3}
       name: "SyndicateOperationsConsole"
       foreverID: "d3398886fbb591ba4a70e0ef3a79cc71"
@@ -33888,7 +33960,7 @@ MonoBehaviour:
       foreverID: "bittermyshinymetalass"
       assetID: 4028350092
     - prefab: {fileID: 3765100369276763683, guid: f0b6cfe588fb07c45a57426f10495383, type: 3}
-      name: "BottleOfCuraçao"
+      name: "BottleOfCuraï¿½ao"
       foreverID: "prettyblueliquor"
       assetID: 459495764
     - prefab: {fileID: 5756046605483951880, guid: 90a56ea1fbd707b419e467845465c793, type: 3}
@@ -35852,7 +35924,7 @@ MonoBehaviour:
       foreverID: "unpoppedcorn"
       assetID: 2464425652
     - prefab: {fileID: 272445629429776247, guid: b6f4927c5fbeade40b684c073301ddaf, type: 3}
-      name: "BéchamelSauce"
+      name: "Bï¿½chamelSauce"
       foreverID: "superwhitestuff"
       assetID: 3011618042
     - prefab: {fileID: 5181558096606861085, guid: 336271ff9db7e6943a8c66b9010f4ef0, type: 3}
@@ -36080,7 +36152,7 @@ MonoBehaviour:
       foreverID: "riceporridge"
       assetID: 1262554981
     - prefab: {fileID: 3814345083302971270, guid: 4a645301759fe3a41b9cdba49b2019b5, type: 3}
-      name: "TöchtaüseRicePorridge"
+      name: "Tï¿½chtaï¿½seRicePorridge"
       foreverID: "icantpronouncethis"
       assetID: 3087178270
     - prefab: {fileID: 3814345083302971270, guid: 62f7e1f0cb91c784d8ea402fc26c9625, type: 3}
@@ -37875,6 +37947,10 @@ MonoBehaviour:
       name: "FilthGenerator"
       foreverID: "b42028d7d036f7343a6a7d3b157d8386"
       assetID: 4276809678
+    - prefab: {fileID: 4268411239725591100, guid: 69a2157c6ee38fdb9759252ab979ecd9, type: 3}
+      name: "RestaurantSeating"
+      foreverID: "69a2157c6ee38fdb9759252ab979ecd9"
+      assetID: 363879345
     - prefab: {fileID: 3084513279336921590, guid: 655d41622d94dce41bde3db8bb18a050, type: 3}
       name: "GenericBlueprintSpawner"
       foreverID: "jaJHnrStOadHXEKKWmwF"
@@ -37943,6 +38019,70 @@ MonoBehaviour:
       name: "PlayerSpawnPoint"
       foreverID: "e58e1fd483fe772468ad2aab4259397d"
       assetID: 1153001472
+    - prefab: {fileID: 7626358645526908842, guid: 68bf6d13928a8e2a55c5d9f24cee6415, type: 3}
+      name: "RestaurantCashierMarker"
+      foreverID: "68bf6d13928a8e2a55c5d9f24cee6415"
+      assetID: 19453056
+    - prefab: {fileID: 7626358645526908842, guid: a0080332d1718a9c201dec17924da595, type: 3}
+      name: "RestaurantQueueMarker"
+      foreverID: "a0080332d1718a9c201dec17924da595"
+      assetID: 2833089265
+    - prefab: {fileID: 7626358645526908842, guid: 6bd4afaf972b00a49df0076a26e8ed93, type: 3}
+      name: "RestaurantTableMarker"
+      foreverID: "6bd4afaf972b00a49df0076a26e8ed93"
+      assetID: 2459574335
+    - prefab: {fileID: 7626358645526908842, guid: fa5934aa60d2821644f777fb11cb37c3, type: 3}
+      name: "RestaurantSeatMarker"
+      foreverID: "fa5934aa60d2821644f777fb11cb37c3"
+      assetID: 1074751533
+    - prefab: {fileID: 7626358645526908842, guid: a827e3effe2a1cd1e82ed4ef847dd133, type: 3}
+      name: "RestaurantSignMarker"
+      foreverID: "a827e3effe2a1cd1e82ed4ef847dd133"
+      assetID: 1760775849
+    - prefab: {fileID: 7626358645526908842, guid: 2c3941fb2e1dc6199380932a2134135d, type: 3}
+      name: "RestaurantPassengerDockMarker"
+      foreverID: "2c3941fb2e1dc6199380932a2134135d"
+      assetID: 2644564820
+    - prefab: {fileID: 7626358645526908842, guid: e379df8f7ebbf0c5d94f5e94237da632, type: 3}
+      name: "RestaurantFreightDockMarker"
+      foreverID: "e379df8f7ebbf0c5d94f5e94237da632"
+      assetID: 3041170382
+    - prefab: {fileID: 7626358645526908842, guid: 19acc171c11acb20e9b95b4f1886ff3d, type: 3}
+      name: "RestaurantEntryMarker"
+      foreverID: "19acc171c11acb20e9b95b4f1886ff3d"
+      assetID: 2686992282
+    - prefab: {fileID: 7626358645526908842, guid: 3b654bfe07dafc882d5abdebc1f6d293, type: 3}
+      name: "RestaurantApproachMarker"
+      foreverID: "3b654bfe07dafc882d5abdebc1f6d293"
+      assetID: 3213025480
+    - prefab: {fileID: 7626358645526908842, guid: 7162f3bea916217bf14dcd5bdcf0297d, type: 3}
+      name: "RestaurantReceivingMarker"
+      foreverID: "7162f3bea916217bf14dcd5bdcf0297d"
+      assetID: 1996351365
+    - prefab: {fileID: 7626358645526908842, guid: 2f61397c70fb1c3dab9cb8b4dbc9acc0, type: 3}
+      name: "RestaurantDropMarker"
+      foreverID: "2f61397c70fb1c3dab9cb8b4dbc9acc0"
+      assetID: 1195908343
+    - prefab: {fileID: 7626358645526908842, guid: 13bf3bbb4f5a56925f86b725edc80395, type: 3}
+      name: "RestaurantFlybyStartMarker"
+      foreverID: "13bf3bbb4f5a56925f86b725edc80395"
+      assetID: 4120459859
+    - prefab: {fileID: 7626358645526908842, guid: d2657544a87612ee5ccaaf5353526dc3, type: 3}
+      name: "RestaurantFlybyEndMarker"
+      foreverID: "d2657544a87612ee5ccaaf5353526dc3"
+      assetID: 1346979133
+    - prefab: {fileID: 7626358645526908842, guid: 7b705a431111334c97801fb90fda71bb, type: 3}
+      name: "RestaurantPassengerSpawnMarker"
+      foreverID: "7b705a431111334c97801fb90fda71bb"
+      assetID: 1246892490
+    - prefab: {fileID: 7626358645526908842, guid: 5a66819ccf725376deb4c15c73ff1393, type: 3}
+      name: "RestaurantCourierSpawnMarker"
+      foreverID: "5a66819ccf725376deb4c15c73ff1393"
+      assetID: 3334604099
+    - prefab: {fileID: 7626358645526908842, guid: 6398ac7df087cccca85d71a9dfd3c51a, type: 3}
+      name: "RestaurantRampMarker"
+      foreverID: "6398ac7df087cccca85d71a9dfd3c51a"
+      assetID: 484496013
     - prefab: {fileID: 1060921075002350452, guid: 500fc59070199404fb9f20bc8c600044, type: 3}
       name: "PlayerSpawnPointMaintRooms"
       foreverID: "500fc59070199404fb9f20bc8c600044"
@@ -44551,6 +44691,10 @@ MonoBehaviour:
       name: "SupplyConsole"
       foreverID: "9965705e0b30db94ab453acb77547175"
       assetID: 4240075442
+    - prefab: {fileID: 9063439616851718856, guid: 17dcd779eec43bd11a98020abe0a269e, type: 3}
+      name: "RestaurantOffice"
+      foreverID: "17dcd779eec43bd11a98020abe0a269e"
+      assetID: 3089738521
     - prefab: {fileID: 6204439814838316695, guid: d3398886fbb591ba4a70e0ef3a79cc71, type: 3}
       name: "SyndicateOperationsConsole"
       foreverID: "d3398886fbb591ba4a70e0ef3a79cc71"

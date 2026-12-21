@@ -126,8 +126,7 @@ namespace US13.UI.Core.NtOS
 				return;
 			}
 
-			var playerInfo = PlayerManager.LocalPlayerScript;
-			currentDevice.ExecuteCommand(command, playerInfo);
+			currentDevice.ExecuteCommand(command);
 			inputHistory.Add(inputField.text);
 			inputField.text = "";
 		}

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd52ea863dc6b489c21b1afbd32bd11, type: 3}
+  m_Name: ChickenCutlet
+  m_EditorClassIdentifier:
+  Recipe: {fileID: 11400000, guid: 00bb1488cc2291e4f9c9d453a1a469db, type: 2}
+  ReferencePrice: 1100
+  Difficulty: 2
+  Starter: 0

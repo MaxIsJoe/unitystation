@@ -12,8 +12,16 @@ namespace US13.Messages.Server.JoinedViewer
 			public JobRequestError FailReason;
 		}
 
+		// A custom lobby can handle a rejected request while the job picker is closed.
+		public static event System.Action<JobRequestError> OnRequestFailed;
+
 		public override void Process(NetMessage msg)
 		{
+			if (OnRequestFailed != null && !UIManager.Display.jobSelectWindow.activeInHierarchy)
+			{
+				OnRequestFailed.Invoke(msg.FailReason);
+				return;
+			}
 			UIManager.Display.jobSelectWindow.GetComponent<GUI_PlayerJobs>().ShowFailMessage(msg.FailReason);
 		}
 

@@ -60,7 +60,7 @@ namespace US13.Managers.SubSceneManager
 			//Load CentCom Scene:
 			await ServerLoadCentCom(loadTimer);
 
-			if (gameManager.QuickLoad == false)
+			if (gameManager.QuickLoad == false && !GameConfigManager.Get(GameConfigKeys.NonStandardGameplay))
 			{
 				Loggy.Info(" Loading Asteroids ");
 				//Load Asteroids:
@@ -120,7 +120,11 @@ namespace US13.Managers.SubSceneManager
 			cancellationToken.ThrowIfCancellationRequested();
 			var prevEditorScene = GetEditorPrevScene();
 
-			if (AdminForcedMainStation is not "Random")
+			if (gameManager.GameMode.FixedMainStation is string fixedStation)
+			{
+				serverChosenMainStation = fixedStation;
+			}
+			else if (AdminForcedMainStation is not "Random")
 			{
 				serverChosenMainStation = AdminForcedMainStation;
 			}

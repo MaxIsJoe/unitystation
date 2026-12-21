@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6849c8b0e24cd8449bd45583dc7c810, type: 3}
   m_Name: GameModeData
   m_EditorClassIdentifier: 
+  manualModes:
+  - {fileID: 11400000, guid: d8388025216823538a705447e1c1f2e9, type: 2}
   rotation:
   - {fileID: 11400000, guid: fbbefa05fa3b98d47bfec09bbdeeee1f, type: 2}
   - {fileID: 11400000, guid: 05fce6636cea92c45b994911665cde8e, type: 2}

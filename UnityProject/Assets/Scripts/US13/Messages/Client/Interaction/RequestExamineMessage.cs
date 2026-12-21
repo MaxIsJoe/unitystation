@@ -14,6 +14,8 @@ namespace US13.Messages.Client.Interaction
 	/// </summary>
 	public class RequestExamineMessage : ClientMessage<RequestExamineMessage.NetMessage>
 	{
+		public static event Action<GameObject, GameObject, Vector3> ServerExamining;
+
 		public struct NetMessage : NetworkMessage
 		{
 			//members
@@ -33,6 +35,8 @@ namespace US13.Messages.Client.Interaction
 			LoadNetworkObject(netMsg.examineTarget);
 
 			if (NetworkObject == null) return;
+
+			ServerExamining?.Invoke(NetworkObject, SentByPlayer.GameObject, netMsg.mousePosition);
 
 			//If we are looking for matrix we use the matrix sync Id so we need to point back to the matrix
 			if (NetworkObject.TryGetComponent<MatrixSync>(out var matrixSync))

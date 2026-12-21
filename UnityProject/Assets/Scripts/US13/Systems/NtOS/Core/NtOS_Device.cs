@@ -137,9 +137,15 @@ namespace US13.Systems.NtOS.Core
 			return true;
 		}
 
+		/// <summary>Authenticated caller during synchronous command dispatch. Null for automated processes.</summary>
+		public PlayerScript CommandPlayer { get; private set; }
+
 		[Command(requiresAuthority = false)]
-		public void ExecuteCommand(string command, PlayerScript callingPlayer)
+		public void ExecuteCommand(string command, NetworkConnectionToClient sender = null)
 		{
+			if (sender == null || string.IsNullOrWhiteSpace(command)) return;
+			var callingPlayer = PlayerList.Instance.GetOnline(sender)?.Script;
+			if (callingPlayer == null) return;
 			if (requiresValidationToRunCommands && CanRunCommands(callingPlayer) == false) return;
 			var args = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 			var commandName = args[0];
@@ -154,7 +160,9 @@ namespace US13.Systems.NtOS.Core
 				}
 				if (module.CommandName == string.Empty) continue;
 				if (string.Equals(commandName, module.CommandName, StringComparison.OrdinalIgnoreCase) == false) continue;
-				ServerRunProcess(module, args);
+				CommandPlayer = callingPlayer;
+				try { ServerRunProcess(module, args); }
+				finally { CommandPlayer = null; }
 				success = true;
 				break;
 			}

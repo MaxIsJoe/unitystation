@@ -66,7 +66,31 @@ namespace US13.Managers
 		/// <summary>
 		/// The current game mode
 		/// </summary>
-		public GameMode GameMode { get; set; }
+		public GameMode GameMode
+		{
+			get => selectedMode;
+			set
+			{
+				if (ReferenceEquals(selectedMode, value)) return;
+				RestoreRoundConfig();
+				selectedMode = value;
+				if (!Mirror.NetworkServer.active || value == null || !value.NonStandardGameplay) return;
+				previousGameplaySetting = GameConfigManager.Get(GameConfigKeys.NonStandardGameplay);
+				GameConfigManager.Instance.SetVariable(GameConfigKeys.NonStandardGameplay, true);
+			}
+		}
+
+		private GameMode selectedMode;
+		private bool? previousGameplaySetting;
+
+		private void RestoreRoundConfig()
+		{
+			if (!previousGameplaySetting.HasValue) return;
+			bool previous = previousGameplaySetting.Value;
+			previousGameplaySetting = null;
+			if (GameConfigManager.Instance != null)
+				GameConfigManager.Instance.SetVariable(GameConfigKeys.NonStandardGameplay, previous);
+		}
 
 		private string JoinUIStructureToJson()
 		{

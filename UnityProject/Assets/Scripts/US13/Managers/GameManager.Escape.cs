@@ -75,6 +75,7 @@ namespace US13.Managers
 
 		public void OnShuttleUpdate(EscapeShuttleStatus status)
 		{
+			if (US13.Managers.GameConfigManager.Get(US13.Managers.GameConfigKeys.NonStandardGameplay)) return;
 			if (status == EscapeShuttleStatus.DockedCentcom && beenToStation)
 			{
 				Loggy.Info("Shuttle arrived at Centcom", Category.Round);

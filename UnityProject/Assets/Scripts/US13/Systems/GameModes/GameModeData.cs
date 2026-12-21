@@ -18,6 +18,7 @@ namespace US13.Systems.GameModes
 		/// </summary>
 		[FormerlySerializedAs("GameModes")] [SerializeField]
 		private List<GameMode> rotation = new();
+		[SerializeField] private List<GameMode> manualModes = new();
 
 		/// <summary>
 		/// The default gamemode to pick
@@ -46,7 +47,7 @@ namespace US13.Systems.GameModes
 		public List<string> GetAvailableGameModeNames(bool allowExtended = false)
 		{
 			var gameModes = new List<string>();
-			foreach (GameMode g in rotation)
+			foreach (GameMode g in rotation.Concat(manualModes))
 			{
 				gameModes.Add(g.Name);
 			}
@@ -63,6 +64,7 @@ namespace US13.Systems.GameModes
 		{
 			List<GameMode> list = new();
 			list.AddRange(rotation);
+			list.AddRange(manualModes);
 
 			if (allowExtended)
 			{

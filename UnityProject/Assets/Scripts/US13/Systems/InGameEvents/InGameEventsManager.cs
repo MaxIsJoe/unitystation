@@ -203,6 +203,7 @@ namespace US13.Systems.InGameEvents
 			int stackOverFlowProtection = 0,
 			float UsedTime = 0)
 		{
+			if (US13.Managers.GameConfigManager.Get(US13.Managers.GameConfigKeys.NonStandardGameplay)) return;
 			if (eventList.Count == 0) return;
 
 			var ToLoop = eventList.Where(x => x.CanRandomlyTrigger).Shuffle();

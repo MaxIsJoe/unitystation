@@ -298,6 +298,7 @@ namespace US13.Managers
 
 		private void OnDisable()
 		{
+			RestoreRoundConfig();
 			SceneManager.activeSceneChanged -= OnSceneChange;
 			UpdateManager.UpdateManager.Remove(CallbackType.UPDATE, UpdateMe);
 			UpdateManager.UpdateManager.Remove(CallbackType.PERIODIC_UPDATE, UpdateMinutes);
@@ -590,7 +591,7 @@ namespace US13.Managers
 			RoundTimeInMinutes = 0;
 			counting = true;
 			RespawnCurrentlyAllowed = GameMode.CanRespawn;
-			StartCoroutine(WaitToInitEscape());
+			if (!GameConfigManager.Get(GameConfigKeys.NonStandardGameplay)) StartCoroutine(WaitToInitEscape());
 			WaitToStartGameMode().Forget(e => Logs.Loggy.Error(e.ToString()));
 
 			// Tell all clients that the countdown has finished
@@ -698,34 +699,35 @@ namespace US13.Managers
 
 
 			CurrentRoundState = RoundState.Ended;
-			try
+			if (!GameConfigManager.Get(GameConfigKeys.NonStandardGameplay))
 			{
-				InstanceGameModeData.PopulateGameModeWeightings(AllowExtendedGameMode); //Since it's always added to even if it's not active, so when you swap to it it knows what's been heavily played and what's not
-				var RoundTime = (DateTime.UtcNow - InstanceGameModeData.RoundStartTime).Minutes;
-				var GameModeNonInstants = GameModeData.GameModeWeightings.Keys.FirstOrDefault(x => x.Name == GameMode.Name);
-				foreach (var gameMode in GameModeData.GameModeWeightings.Keys.ToArray())
+				try
 				{
-					if (GameModeNonInstants == gameMode) continue;
-					GameModeData.GameModeWeightings[gameMode] =- Mathf.CeilToInt( RoundTime * 0.1f);
-					if (GameModeData.GameModeWeightings[gameMode] < 0)
+					InstanceGameModeData.PopulateGameModeWeightings(AllowExtendedGameMode); //Since it's always added to even if it's not active, so when you swap to it it knows what's been heavily played and what's not
+					var RoundTime = (DateTime.UtcNow - InstanceGameModeData.RoundStartTime).Minutes;
+					var GameModeNonInstants = GameModeData.GameModeWeightings.Keys.FirstOrDefault(x => x.Name == GameMode.Name);
+					foreach (var gameMode in GameModeData.GameModeWeightings.Keys.ToArray())
 					{
-						GameModeData.GameModeWeightings[gameMode] = 0;
+						if (GameModeNonInstants == gameMode) continue;
+						GameModeData.GameModeWeightings[gameMode] =- Mathf.CeilToInt( RoundTime * 0.1f);
+						if (GameModeData.GameModeWeightings[gameMode] < 0)
+						{
+							GameModeData.GameModeWeightings[gameMode] = 0;
+						}
+					}
+
+					GameModeData.GameModeWeightings[GameModeNonInstants] +=
+						(DateTime.UtcNow - InstanceGameModeData.RoundStartTime).Minutes;
+
+					if (GameModeData.GameModeWeightings[GameModeNonInstants] > 240f)
+					{
+						GameModeData.GameModeWeightings[GameModeNonInstants] = 240;
 					}
 				}
-
-
-
-				GameModeData.GameModeWeightings[GameModeNonInstants] +=
-					(DateTime.UtcNow - InstanceGameModeData.RoundStartTime).Minutes;
-
-				if (GameModeData.GameModeWeightings[GameModeNonInstants] > 240f)
+				catch (Exception e)
 				{
-					GameModeData.GameModeWeightings[GameModeNonInstants] = 240;
+					Loggy.Error(e.ToString());
 				}
-			}
-			catch (Exception e)
-			{
-				Loggy.Error(e.ToString());
 			}
 
 			try
@@ -740,7 +742,7 @@ namespace US13.Managers
 			counting = false;
 			try
 			{
-				if (RoundEndTime > 10)
+				if (RoundEndTime > 10 && !GameConfigManager.Get(GameConfigKeys.NonStandardGameplay))
 				{
 					VotingManager.Instance.SetupVote(VotingManager.VoteType.NextMap, VotingManager.VotePolicy.MajorityRules,
 						Mathf.FloorToInt(RoundEndTime - 1), this.gameObject, null);
@@ -763,6 +765,7 @@ namespace US13.Managers
 				Loggy.Error(e.ToString());
 			}
 
+			RestoreRoundConfig();
 			StartCoroutine(WaitForRoundRestart());
 
 			_ = SoundManager.PlayNetworked(endOfRoundSounds.GetRandomClip());
@@ -948,6 +951,7 @@ namespace US13.Managers
 
 		public int GetOccupationMaxCount(JobType jobType)
 		{
+			if (GameMode?.SharedCrewJob is Occupation shared) return jobType == shared.JobType ? shared.Limit : 0;
 			return OccupationList.Instance.Get(jobType).Limit;
 		}
 
@@ -955,6 +959,7 @@ namespace US13.Managers
 		[Server]
 		public Occupation GetRandomFreeOccupation(JobType jobTypeRequest)
 		{
+			if (GameMode?.SharedCrewJob is Occupation shared) return shared;
 			// Try to assign specific job
 			if (jobTypeRequest != JobType.NULL)
 			{
@@ -999,6 +1004,7 @@ namespace US13.Managers
 				return;
 			}
 
+			RestoreRoundConfig();
 			CurrentRoundState = RoundState.Restarting;
 
 			RoundID++;

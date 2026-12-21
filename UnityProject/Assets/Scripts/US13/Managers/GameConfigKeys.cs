@@ -27,6 +27,7 @@ namespace US13.Managers
 			return new GameConfigKey<T>(name);
 		}
 
+		public static readonly GameConfigKey<bool> NonStandardGameplay = Define(nameof(NonStandardGameplay), false);
 		public static readonly GameConfigKey<bool> RandomEventsAllowed    = Define(nameof(RandomEventsAllowed), true);
 		public static readonly GameConfigKey<bool> SpawnLavaLand          = Define(nameof(SpawnLavaLand), true);
 		public static readonly GameConfigKey<int>  MinPlayersForCountdown = Define(nameof(MinPlayersForCountdown), 1);

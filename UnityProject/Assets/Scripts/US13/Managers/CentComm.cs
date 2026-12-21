@@ -102,8 +102,9 @@ namespace US13.Managers
 		{
 			asteroidLocations.Clear();
 			ChangeAlertLevel(initialAlertLevel, false);
-			StartCoroutine(WaitToPrepareReport());
 			IsLowPop = false;
+			if (US13.Managers.GameConfigManager.Get(US13.Managers.GameConfigKeys.NonStandardGameplay)) return;
+			StartCoroutine(WaitToPrepareReport());
 			if(CustomNetworkManager.IsServer) LoadManager.Instance.StartCoroutine(LowpopCheck());
 		}
 

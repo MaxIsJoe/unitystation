@@ -45,6 +45,7 @@ namespace US13.Items.Food
 
 		[PlayModeOnly, SerializeField, SyncVar] private int currentBites;
 		[SerializeField] private int maxBites = 1;
+		public bool IsWhole => currentBites == maxBites && currentBites > 0;
 		[SerializeField] private float forceFeedTime = 3f;
 		[SerializeField] private bool setCurrentBitesToMaxBitesOnServerSpawn = true;
 		[SerializeField] private AddressableAudioSource sound = null;

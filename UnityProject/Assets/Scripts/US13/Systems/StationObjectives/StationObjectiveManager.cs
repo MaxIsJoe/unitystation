@@ -31,6 +31,7 @@ namespace US13.Systems.StationObjectives
 
 		public void ServerChooseObjective()
 		{
+			if (US13.Managers.GameConfigManager.Get(US13.Managers.GameConfigKeys.NonStandardGameplay)) return;
 			var obj = stationObjectiveData.GetRandomObjective();
 			ActiveObjective.Add(obj);
 			obj.DoSetupStationObjective();

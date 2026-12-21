@@ -1,0 +1,219 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c13523f612d2376c141f5f4df4e6c434, type: 3}
+  m_Name: SpaceRestaurant
+  m_EditorClassIdentifier:
+  joinUIStructure:
+    rid: 724333689014700001
+  gameModeName: Space Restaurant
+  description: Cook for passing shuttles, earn a reputation and bank 100000 space cash together.
+  canRespawn: 0
+  minPlayers: 1
+  antagRatio: 0
+  minAntags: 0
+  maxAntags: 100
+  hardNumberOfAntagsToSpawn: 0
+  forceMinAntags: 0
+  teamGameMode: 0
+  midRoundAntags: 0
+  midRoundAntagsChance: 25
+  possibleAntags: []
+  allocateJobsToAntags: 0
+  nonAntagJobTypes: 060000001600000017000000230000002100000011000000
+  randomSicknesses: 0
+  possibleSicknesses:
+  - {fileID: 11400000, guid: c277cb2e90e88e743ab2494b395ca8fa, type: 2}
+  randomSicknessRatio: 0.1
+  MainStations: {fileID: 11400000, guid: 44f0f02883f643b271f80d175d9509ed, type: 2}
+  AsteroidList: {fileID: 11400000, guid: b1d9059b8db83ab479c9dffdc939b281, type: 2}
+  AdditionalSceneList: {fileID: 11400000, guid: 6370dfaa39db5574aa7cc451537de4f1,
+    type: 2}
+  AwayWorldList: {fileID: 11400000, guid: 9336c6ca9dac2d94eb90f703a23a7484, type: 2}
+  PassengerSpecies:
+  - {fileID: 11400000, guid: f8cc40dce57da8d4aa283decb92b4507, type: 2}
+  - {fileID: 11400000, guid: f8cc40dce57da8d4aa283decb92b4507, type: 2}
+  - {fileID: 11400000, guid: 4c4d0af544e2b6847a3902db71f721fd, type: 2}
+  - {fileID: 11400000, guid: 078513666ca7a3540bf3c90b08eb66da, type: 2}
+  VisitGraph: {fileID: -100, guid: b8ca87a69b320537e00b0de6de4336ed, type: 2}
+  Crew: {fileID: 11400000, guid: 5695e2951e9039a78025d7127f9de17b, type: 2}
+  Dishes:
+  - {fileID: 11400000, guid: 9b7f66406dda90c2bc4eb5d03378b33e, type: 2}
+  - {fileID: 11400000, guid: bbc719b8020b8a88a16c1ae881553452, type: 2}
+  - {fileID: 11400000, guid: 8db76c36909c68983905688da1124fa6, type: 2}
+  - {fileID: 11400000, guid: 159da8af421c86b1ba3abdb770327694, type: 2}
+  - {fileID: 11400000, guid: e0ec42a29a42a31739dbc34037e4a94c, type: 2}
+  - {fileID: 11400000, guid: c0c8d20074c4d2a29b7ad8523b96414f, type: 2}
+  - {fileID: 11400000, guid: 4c945500bea64999297363a4fda23fc4, type: 2}
+  - {fileID: 11400000, guid: 3a3e902813843eb69a8989305ce19e27, type: 2}
+  - {fileID: 11400000, guid: 6aa7c82b05445aabdf83ca24d93c5c7e, type: 2}
+  - {fileID: 11400000, guid: 0fdb2b73d9fc942bbb5e83bf2e37c88a, type: 2}
+  - {fileID: 11400000, guid: 9874b13294cd530d562572aacbb35e50, type: 2}
+  - {fileID: 11400000, guid: c235ce1e993d45b556b5831c7aa8aa8f, type: 2}
+  - {fileID: 11400000, guid: 6ae95def8ab4015a701d5adbf279056a, type: 2}
+  - {fileID: 11400000, guid: ca8a744e76d5b98db431093b5f7b82f9, type: 2}
+  - {fileID: 11400000, guid: d96bb931ea851d7e9f178ab6c7fb6f82, type: 2}
+  - {fileID: 11400000, guid: 684e683bd9dd8be27a8b908824a3fd51, type: 2}
+  - {fileID: 11400000, guid: 828ea9290c7a78bbd7d531626a1515c1, type: 2}
+  - {fileID: 11400000, guid: a94c77849cbd6f2f5f62621a6718c07c, type: 2}
+  - {fileID: 11400000, guid: 488b5ba60aa413e15f41f794d6c9a528, type: 2}
+  - {fileID: 11400000, guid: 2c5216398f99898a255bb2777cd74a42, type: 2}
+  Supplies:
+  - Prefab: Egg
+    Cost: 240
+    Count: 1
+  - Prefab: SpaghettiUncooked
+    Cost: 300
+    Count: 1
+  - Prefab: ChickenMeat
+    Cost: 420
+    Count: 1
+  - Prefab: Ricebowl
+    Cost: 280
+    Count: 1
+  - Prefab: RawKhinkali
+    Cost: 660
+    Count: 1
+  - Prefab: RawPastryBase
+    Cost: 340
+    Count: 1
+  - Prefab: FlatDough
+    Cost: 380
+    Count: 1
+  - Prefab: Dough
+    Cost: 480
+    Count: 1
+  - Prefab: CakeBatter
+    Cost: 800
+    Count: 1
+  - Prefab: Sandwich
+    Cost: 520
+    Count: 1
+  - Prefab: RawCrabMeat
+    Cost: 760
+    Count: 1
+  - Prefab: RawPieceOfBacon
+    Cost: 260
+    Count: 1
+  - Prefab: RawChickenCutlet
+    Cost: 440
+    Count: 1
+  - Prefab: RawCutletPlain
+    Cost: 440
+    Count: 1
+  - Prefab: BerryPocket
+    Cost: 200
+    Count: 1
+  - Prefab: DonkPocket
+    Cost: 200
+    Count: 1
+  - Prefab: HonkPocket
+    Cost: 200
+    Count: 1
+  - Prefab: SpicyPocket
+    Cost: 200
+    Count: 1
+  - Prefab: PizzaPocket
+    Cost: 200
+    Count: 1
+  - Prefab: TeriyakiPocket
+    Cost: 200
+    Count: 1
+  - Prefab: EggCarton
+    Cost: 1300
+    Count: 1
+  - Prefab: FlourSack
+    Cost: 350
+    Count: 1
+  - Prefab: SpaceMilk
+    Cost: 250
+    Count: 1
+  - Prefab: CheeseWedge
+    Cost: 250
+    Count: 1
+  - Prefab: SaltShaker
+    Cost: 100
+    Count: 1
+  - Prefab: PepperMill
+    Cost: 100
+    Count: 1
+  - Prefab: WheatSeeds
+    Cost: 350
+    Count: 1
+  - Prefab: TomatoSeeds
+    Cost: 350
+    Count: 1
+  - Prefab: RiceSeeds
+    Cost: 350
+    Count: 1
+  - Prefab: EggyPlantSeeds
+    Cost: 500
+    Count: 1
+  - Prefab: MeatwheatSeeds
+    Cost: 700
+    Count: 1
+  - Prefab: BottleOfEZNutrient
+    Cost: 250
+    Count: 1
+  - Prefab: HydroponicsTray
+    Cost: 2400
+    Count: 1
+  - Prefab: New SeedExtractor
+    Cost: 2800
+    Count: 1
+  - Prefab: KitchenKnife
+    Cost: 250
+    Count: 1
+  - Prefab: RollingPin
+    Cost: 180
+    Count: 1
+  - Prefab: Oven
+    Cost: 3500
+    Count: 1
+  - Prefab: Griddle
+    Cost: 2600
+    Count: 1
+  - Prefab: Microwave
+    Cost: 2000
+    Count: 1
+  - Prefab: FreezerKitchenCabinet
+    Cost: 2500
+    Count: 1
+  - Prefab: Toolbox
+    Cost: 1200
+    Count: 1
+  - Prefab: MetalSheet
+    Cost: 500
+    Count: 5
+  - Prefab: GlassSheet
+    Cost: 450
+    Count: 5
+  - Prefab: TableFrame
+    Cost: 400
+    Count: 1
+  - Prefab: PowerCellHighCapacity
+    Cost: 800
+    Count: 1
+  - Prefab: FirstAidKit
+    Cost: 650
+    Count: 1
+  - Prefab: WeldingTool
+    Cost: 400
+    Count: 1
+  - Prefab: WaterTank
+    Cost: 1200
+    Count: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 724333689014700001
+      type: {class: RestaurantJoin, ns: US13.Systems.GameModes, asm: Assets}
+      data: {}
