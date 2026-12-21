@@ -15,7 +15,7 @@ namespace US13.Mobs.BrainAI
 	// Server-side capabilities shared by humanoid activities. A species with an AI organ
 	// keeps its normal brain scheduler. Ordinary player species run body actions directly.
 	[DisallowMultipleComponent]
-	public sealed class HumanoidNpc : MonoBehaviour
+	public sealed class HumanoidNpc : MonoBehaviour, IMobIdleBehavior
 	{
 		public PlayerScript Actor { get; private set; }
 		/// <summary>Supply only the role interfaces consumed by the selected graph.</summary>
@@ -127,6 +127,16 @@ namespace US13.Mobs.BrainAI
 			if ((Local - destination).sqrMagnitude == 1) Actor.Traversal.Move(destination);
 			else Actor.Traversal.QueueMovementGoal(destination, strategies: brain?.Settings.TraversalStrategies, cancelOnSlip: true);
 			return false;
+		}
+
+		float IMobIdleBehavior.WanderInterval => 1.5f;
+
+		bool IMobIdleBehavior.TryWander(Vector2Int direction)
+		{
+			if (Actor == null || Actor.Traversal == null || Actor.Traversal.IsTraversing ||
+				Actor.playerMove.IsMoving || Actor.playerMove.IsBuckled || PlayerControlled ||
+				Actor.playerHealth.IsCrit || Actor.playerHealth.IsDead) return false;
+			return Actor.Traversal.Move(Local + (Vector3Int)direction).Item1;
 		}
 
 		public void Say(string text) => Chat.AddLocalMsgToChat($"{Actor.playerName} says, \"{text}\"", gameObject);

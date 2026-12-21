@@ -9,7 +9,7 @@ namespace US13.Mobs.BrainAI
 	[DisallowMultipleComponent, RequireComponent(typeof(PlayerBlueprint))]
 	public sealed class HumanoidNpcSpawner : MonoBehaviour, IBlueprintSpawnHandler
 	{
-		[Tooltip("Overrides the species brain graph for this NPC only.")]
+		[Tooltip("Behavior graph for this NPC. Can be overridden per spawn.")]
 		public BehaviorGraph Graph;
 		public bool RunWithoutPlayers;
 
@@ -17,6 +17,21 @@ namespace US13.Mobs.BrainAI
 		{
 			if (!body.TryGetComponent<HumanoidNpc>(out var npc)) npc = body.AddComponent<HumanoidNpc>();
 			npc.Initialize(Graph, RunWithoutPlayers);
+		}
+
+		// Spawn hooks can change the sheet, including its nested customization lists.
+		public static CharacterSheet CreateCharacter(GameObject prefab, string name, CharacterSheet profile = null)
+		{
+			if (profile == null && prefab != null && prefab.TryGetComponent<PlayerBlueprint>(out var blueprint))
+				profile = blueprint.CharacterSheet;
+			if (profile == null)
+			{
+				Logs.Loggy.Error($"No character sheet configured for {name} on blueprint {prefab}.");
+				return null;
+			}
+			var sheet = (CharacterSheet)profile.Clone();
+			sheet.Name = name;
+			return sheet;
 		}
 
 		// Configure the instance before its server spawn hook. Never mutate a shared prefab.

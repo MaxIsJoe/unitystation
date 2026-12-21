@@ -139,7 +139,7 @@ namespace US13.Systems.GameModes
 			lastTick = Now;
 			running = true;
 			Announce($"Closed for prep. Bank {Mode.Rules.Goal:N0} credits to win. Use the office NtOS terminal and enter diner help. " +
-				"Take the cashier ticket, then place the dish on the numbered table. Click the console with cash to bank it.");
+				"Take the cashier ticket, then place the dish on the numbered table. Collect the cash from the table and use it on the console to bank it.");
 		}
 
 		private void Update()
@@ -295,7 +295,7 @@ namespace US13.Systems.GameModes
 						.AppendLine("diner help<pos=52%>Return here")
 						.AppendLine("\nTake a ticket at the cashier.")
 						.AppendLine("Put the dish on the guest's table or feed them for an extra tip.")
-						.AppendLine("Collect cash at the counter. Use it on this terminal to deposit.");
+						.AppendLine("Collect cash from the guest's table. Use it on this terminal to deposit.");
 					break;
 			}
 			return $"<b>ORBITAL DINER    {(Ledger.Open ? "OPEN" : "CLOSED")}</b>    {Ledger.Cash:N0} cr Rep {Ledger.Reputation}/100 Rush {Ledger.Tier + 1}\n\n" + output;
@@ -394,10 +394,11 @@ namespace US13.Systems.GameModes
 			int oldPeak = Ledger.Peak;
 			if (!Ledger.Complete(order, now, true)) return;
 			int total = order.Price + Ledger.Tip(order, now);
+			var paymentPosition = World(guest.MealCell);
 			foreach (int bill in Bills)
 			{
 				int count = total / bill;
-				if (count > 0) Spawn.ServerPrefab(denominations[bill], World(Layout.CashierCell), count: count);
+				if (count > 0) Spawn.ServerPrefab(denominations[bill], paymentPosition, count: count);
 				total %= bill;
 			}
 			if (Ledger.Peak / 20 > oldPeak / 20) Announce($"New reputation milestone! {Ledger.Standing}", true);

@@ -17,20 +17,28 @@ namespace US13.Mobs.BrainAI.Actions
 		private int steps;
 		protected override Status OnStart()
 		{
-			if (!CanAct || AI.Traversal?.Movement == null) return Status.Failure;
-			if (!Context.TryAcquireMovement(this)) return Status.Failure;
-			var movement = AI.Traversal.Movement;
 			var direction = Directions[facing];
-			var move = movement.GenerateMoveData(movement.registerTile.LocalPosition, MovementSynchronisation.VectorToPlayerMoveDirection(direction));
-			bool moved = movement.TryMove(ref move, AI.Body.gameObject, CustomNetworkManager.IsServer, out _);
+			bool moved;
+			if (AI == null)
+			{
+				if (!GameObject.TryGetComponent<IMobIdleBehavior>(out var idle)) return Status.Failure;
+				moved = idle.TryWander(direction);
+			}
+			else
+			{
+				if (!CanAct || AI.Traversal?.Movement == null || !Context.TryAcquireMovement(this)) return Status.Failure;
+				var movement = AI.Traversal.Movement;
+				var move = movement.GenerateMoveData(movement.registerTile.LocalPosition, MovementSynchronisation.VectorToPlayerMoveDirection(direction));
+				moved = movement.TryMove(ref move, AI.Body.gameObject, CustomNetworkManager.IsServer, out _);
+			}
 			if (moved) steps++;
 			if (!moved || UnityEngine.Random.Range(0, 10 - Math.Max(7, steps)) == 0)
 			{
 				facing = (facing + (UnityEngine.Random.value < 0.5f ? 1 : 3)) % 4;
 				steps = 0;
 			}
-			AI.Body.Rotatable?.SetFaceDirectionLocalVector(Directions[facing]);
-			Context.ReleaseMovement(this);
+			AI?.Body.Rotatable?.SetFaceDirectionLocalVector(Directions[facing]);
+			Context?.ReleaseMovement(this);
 			return Status.Success;
 		}
 		protected override void OnEnd() => Context?.ReleaseMovement(this);

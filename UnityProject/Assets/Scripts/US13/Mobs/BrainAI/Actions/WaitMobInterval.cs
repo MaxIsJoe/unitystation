@@ -13,12 +13,20 @@ namespace US13.Mobs.BrainAI.Actions
 		// 0: wander, 1: search, 2: follow, 3: slime, 4: throw.
 		[SerializeReference] public BlackboardVariable<int> Interval = new();
 		private float until;
+		[NonSerialized] private bool bodyTimer;
 		protected override Status OnStart()
 		{
-			if (!CanAct || !AI.TryGetInterval(Interval.Value, out float seconds)) return Status.Failure;
+			float seconds;
+			bodyTimer = AI == null;
+			if (bodyTimer)
+			{
+				if (Interval.Value != 0 || !GameObject.TryGetComponent<IMobIdleBehavior>(out var idle)) return Status.Failure;
+				seconds = idle.WanderInterval;
+			}
+			else if (!CanAct || !AI.TryGetInterval(Interval.Value, out seconds)) return Status.Failure;
 			until = Time.time + Mathf.Max(0.02f, seconds);
 			return Status.Running;
 		}
-		protected override Status OnUpdate() => !CanAct ? Status.Failure : Time.time >= until ? Status.Success : Status.Running;
+		protected override Status OnUpdate() => !bodyTimer && !CanAct ? Status.Failure : Time.time >= until ? Status.Success : Status.Running;
 	}
 }

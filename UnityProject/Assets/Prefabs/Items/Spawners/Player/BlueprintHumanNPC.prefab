@@ -16,7 +16,7 @@ PrefabInstance:
     - target: {fileID: -1729072835972511318, guid: e4b3aaedc8dd9ee4092a8ca74ee86d7b,
         type: 3}
       propertyPath: CharacterSheet.Species
-      value: HumanNPC
+      value: Human
       objectReference: {fileID: 0}
     - target: {fileID: -1729072835972511318, guid: e4b3aaedc8dd9ee4092a8ca74ee86d7b,
         type: 3}

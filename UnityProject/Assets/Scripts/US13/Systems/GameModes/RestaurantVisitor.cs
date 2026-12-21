@@ -7,7 +7,6 @@ using US13.Mobs.BrainAI.Actions;
 using US13.Objects.Furniture;
 using US13.Player;
 using US13.Systems.Inventory;
-using US13.Systems.Lobby;
 using Util;
 using Random = UnityEngine.Random;
 using static US13.Systems.GameModes.RestaurantManager;
@@ -52,11 +51,13 @@ namespace US13.Systems.GameModes
 
 		internal static RestaurantVisitor SpawnAt(RestaurantManager restaurant, RestaurantTraffic.Flight flight)
 		{
-			var sheet = CharacterSheet.GenerateRandomCharacter(restaurant.Mode.PassengerSpecies);
-			string guestName = restaurant.NextName();
-			sheet.Name = guestName;
 			var prefab = restaurant.Mode.PassengerBlueprint;
 			if (prefab == null) prefab = Spawn.GetPrefabByName("BlueprintHumanNPC");
+			var profiles = restaurant.Mode.PassengerProfiles;
+			var profile = profiles is { Length: > 0 } ? profiles[Random.Range(0, profiles.Length)] : null;
+			string guestName = restaurant.NextName();
+			var sheet = HumanoidNpcSpawner.CreateCharacter(prefab, guestName, profile);
+			if (sheet == null) return null;
 			var npc = HumanoidNpcSpawner.SpawnAt(prefab,
 				flight.Markers.SpawnCell.ToWorld(flight.Ship.Matrix), sheet, restaurant.Mode.VisitGraph, true);
 			if (npc == null) return null;

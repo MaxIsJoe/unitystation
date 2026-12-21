@@ -1,6 +1,5 @@
 using System;
-using System.Collections.Generic;
-using US13.Player;
+using US13.Systems.Lobby;
 using UnityEngine;
 using US13.Core.Chat;
 using US13.Systems.Occupations;
@@ -12,7 +11,8 @@ namespace US13.Systems.GameModes
 	{
 		public GameObject PassengerBlueprint;
 		public Unity.Behavior.BehaviorGraph VisitGraph;
-		public List<PlayerHealthData> PassengerSpecies;
+		[Tooltip("Optional passenger character sheets. Each entry is equally likely. Leave empty to use the blueprint's character.")]
+		public CharacterSheet[] PassengerProfiles = Array.Empty<CharacterSheet>();
 		public Occupation Crew;
 		public override bool NonStandardGameplay => true;
 		public override Occupation SharedCrewJob => Crew;
