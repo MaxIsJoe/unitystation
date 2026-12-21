@@ -11,6 +11,11 @@ using US13.Systems.Lobby;
 
 namespace US13.UI.Systems.Character
 {
+	public interface IBlueprintSpawnHandler
+	{
+		void OnBlueprintSpawned(GameObject body);
+	}
+
 	public class PlayerBlueprint : MonoBehaviour, IServerSpawn
 	{
 		public CharacterSheet CharacterSheet = new CharacterSheet();
@@ -28,8 +33,7 @@ namespace US13.UI.Systems.Character
 
 		public GameObject SpawnObject()
 		{
-			var mind = PlayerSpawn.NewSpawnCharacterV2(null, CharacterSheet, nonImportantMind);
-			var body = mind?.Body;
+			PlayerSpawn.NewSpawnCharacterV2(null, CharacterSheet, out var body, nonImportantMind);
 			if (body == null)
 			{
 				Logs.Loggy.Error($"Unable to spawn blueprint '{name}' for species '{CharacterSheet?.Species}': character setup did not produce a body. See the earlier spawn error.");
@@ -42,7 +46,8 @@ namespace US13.UI.Systems.Character
 				return null;
 			}
 			physics.AppearAtWorldPositionServer(transform.position);
-			return body.gameObject;
+			foreach (var handler in GetComponents<IBlueprintSpawnHandler>()) handler.OnBlueprintSpawned(body);
+			return body;
 		}
 
 		public void OnSpawnServer(SpawnInfo info)

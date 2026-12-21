@@ -39,10 +39,11 @@ MonoBehaviour:
     type: 2}
   AwayWorldList: {fileID: 11400000, guid: 9336c6ca9dac2d94eb90f703a23a7484, type: 2}
   PassengerSpecies:
-  - {fileID: 11400000, guid: f8cc40dce57da8d4aa283decb92b4507, type: 2}
-  - {fileID: 11400000, guid: f8cc40dce57da8d4aa283decb92b4507, type: 2}
+  - {fileID: 11400000, guid: ebbbd9d107953a6a4a950202d09bf804, type: 2}
+  - {fileID: 11400000, guid: ebbbd9d107953a6a4a950202d09bf804, type: 2}
   - {fileID: 11400000, guid: 4c4d0af544e2b6847a3902db71f721fd, type: 2}
   - {fileID: 11400000, guid: 078513666ca7a3540bf3c90b08eb66da, type: 2}
+  PassengerBlueprint: {fileID: 3308976869773176152, guid: 1757e2b99084340ffbba131fad736d9a, type: 3}
   VisitGraph: {fileID: -100, guid: b8ca87a69b320537e00b0de6de4336ed, type: 2}
   Crew: {fileID: 11400000, guid: 5695e2951e9039a78025d7127f9de17b, type: 2}
   Dishes:

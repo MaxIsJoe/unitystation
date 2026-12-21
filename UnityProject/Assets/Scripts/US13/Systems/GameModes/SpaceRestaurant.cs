@@ -10,6 +10,7 @@ namespace US13.Systems.GameModes
 	[CreateAssetMenu(menuName = "ScriptableObjects/GameModes/Space Restaurant")]
 	public sealed class SpaceRestaurant : Extended
 	{
+		public GameObject PassengerBlueprint;
 		public Unity.Behavior.BehaviorGraph VisitGraph;
 		public List<PlayerHealthData> PassengerSpecies;
 		public Occupation Crew;

@@ -140,7 +140,7 @@ MonoBehaviour:
         Repeat: 0
         AllowMultipleRepeatsPerTick: 0
     - rid: 5289110997558100166
-      type: {class: RestaurantVisitAction, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      type: {class: SequenceComposite, ns: Unity.Behavior, asm: Unity.Behavior}
       data:
         ID:
           m_Value0: 4167511296926259864
@@ -149,6 +149,140 @@ MonoBehaviour:
           rid: 1
         m_Parent:
           rid: 5289110997558100165
+        m_Children:
+        - rid: 5289110997558100168
+        - rid: 5289110997558100169
+        - rid: 5289110997558100170
+        - rid: 5289110997558100171
+        - rid: 5289110997558100172
+        - rid: 5289110997558100173
+        - rid: 5289110997558100174
+        - rid: 5289110997558100175
+        - rid: 5289110997558100176
+        - rid: 5289110997558100177
+        - rid: 5289110997558100178
+        - rid: 5289110997558100179
+        m_RegisteredObservers: []
+    - rid: 5289110997558100168
+      type: {class: DisembarkShuttle, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259865
+          m_Value1: 392656148865616322
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100169
+      type: {class: JoinServiceQueue, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259866
+          m_Value1: 392656148865616323
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100170
+      type: {class: AdvanceServiceQueue, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259867
+          m_Value1: 392656148865616324
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100171
+      type: {class: RequestService, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259868
+          m_Value1: 392656148865616325
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100172
+      type: {class: PresentOrderTicket, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259869
+          m_Value1: 392656148865616326
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100173
+      type: {class: WaitForTicketPickup, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259870
+          m_Value1: 392656148865616327
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100174
+      type: {class: TakeAssignedSeat, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259871
+          m_Value1: 392656148865616328
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100175
+      type: {class: WaitForMeal, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259872
+          m_Value1: 392656148865616329
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100176
+      type: {class: ReachDeliveryPoint, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259873
+          m_Value1: 392656148865616330
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100177
+      type: {class: DropOffCargo, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259874
+          m_Value1: 392656148865616331
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100178
+      type: {class: ReturnToShuttle, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259875
+          m_Value1: 392656148865616332
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
+    - rid: 5289110997558100179
+      type: {class: ReachShuttleSeat, ns: US13.Mobs.BrainAI.Actions, asm: Assets}
+      data:
+        ID:
+          m_Value0: 4167511296926259876
+          m_Value1: 392656148865616333
+        Graph:
+          rid: 1
+        m_Parent:
+          rid: 5289110997558100166
     - rid: 5289110997558100167
       type: {class: 'BlackboardVariable`1[[UnityEngine.GameObject, UnityEngine.CoreModule]]',
         ns: Unity.Behavior, asm: Unity.Behavior}
@@ -176,6 +310,18 @@ MonoBehaviour:
   m_Nodes:
   - rid: 1000
   - rid: 1003
+  - rid: 1006
+  - rid: 1009
+  - rid: 1012
+  - rid: 1015
+  - rid: 1018
+  - rid: 1021
+  - rid: 1024
+  - rid: 1027
+  - rid: 1030
+  - rid: 1033
+  - rid: 1036
+  - rid: 1039
   m_VersionTimestamp: 639334159906096010
   m_SerializedVersion: 3
   m_DebugInfo: {fileID: -400}
@@ -198,13 +344,120 @@ MonoBehaviour:
     Variables: []
     NamedChildren: []
     IsPlaceholder: 0
-  - Name: Visit Restaurant
-    Story: Follow restaurant itinerary
-    RuntimeTypeString: US13.Mobs.BrainAI.Actions.RestaurantVisitAction, Assets, Version=0.0.0.0,
-      Culture=neutral, PublicKeyToken=null
+  - Name: Sequence
+    Story:
+    RuntimeTypeString: Unity.Behavior.SequenceComposite, Unity.Behavior, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     RuntimeTypeID:
-      m_Value0: 6722945855374040493
-      m_Value1: 17149707381026848896
+      m_Value0: 10181448252506100447
+      m_Value1: 8737116843063128493
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Disembark Shuttle
+    Story: Disembark Shuttle
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.DisembarkShuttle, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2305843009213694082
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Join Service Queue
+    Story: Join Service Queue
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.JoinServiceQueue, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2377900603251622018
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Advance Service Queue
+    Story: Advance Service Queue
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.AdvanceServiceQueue, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2449958197289549954
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Request Service
+    Story: Request Service
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.RequestService, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2522015791327477890
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Present Order Ticket
+    Story: Present Order Ticket
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.PresentOrderTicket, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2594073385365405826
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Wait For Ticket Pickup
+    Story: Wait For Ticket Pickup
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.WaitForTicketPickup, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2666130979403333762
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Take Assigned Seat
+    Story: Take Assigned Seat
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.TakeAssignedSeat, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2738188573441261698
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Wait For Meal
+    Story: Wait For Meal
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.WaitForMeal, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2810246167479189634
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Reach Delivery Point
+    Story: Reach Delivery Point
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.ReachDeliveryPoint, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2882303761517117570
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Drop Off Cargo
+    Story: Drop Off Cargo
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.DropOffCargo, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 2954361355555045506
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Return To Shuttle
+    Story: Return To Shuttle
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.ReturnToShuttle, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 3026418949592973442
+    Variables: []
+    NamedChildren: []
+    IsPlaceholder: 0
+  - Name: Reach Shuttle Seat
+    Story: Reach Shuttle Seat
+    RuntimeTypeString: US13.Mobs.BrainAI.Actions.ReachShuttleSeat, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    RuntimeTypeID:
+      m_Value0: 12415252085740046517
+      m_Value1: 3098476543630901378
     Variables: []
     NamedChildren: []
     IsPlaceholder: 0
@@ -251,9 +504,9 @@ MonoBehaviour:
         m_Connections:
         - rid: 1004
     - rid: 1003
-      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      type: {class: CompositeNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
-        Position: {x: 220, y: 160}
+        Position: {x: 0, y: 160}
         ID:
           m_Value0: 4167511296926259864
           m_Value1: 392656148865616321
@@ -262,11 +515,10 @@ MonoBehaviour:
         - rid: 1004
         - rid: 1005
         NodeType:
-          m_SerializableType: US13.Mobs.BrainAI.Actions.RestaurantVisitAction, Assets,
-            Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+          m_SerializableType: Unity.Behavior.SequenceComposite, Unity.Behavior, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
         NodeTypeID:
-          m_Value0: 6722945855374040493
-          m_Value1: 17149707381026848896
+          m_Value0: 10181448252506100447
+          m_Value1: 8737116843063128493
         m_FieldValues: []
     - rid: 1004
       type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
@@ -286,4 +538,448 @@ MonoBehaviour:
         m_IsFloating: 0
         m_NodeModel:
           rid: 1003
+        m_Connections:
+        - rid: 1007
+        - rid: 1010
+        - rid: 1013
+        - rid: 1016
+        - rid: 1019
+        - rid: 1022
+        - rid: 1025
+        - rid: 1028
+        - rid: 1031
+        - rid: 1034
+        - rid: 1037
+        - rid: 1040
+    - rid: 1006
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: -1430, y: 320}
+        ID:
+          m_Value0: 4167511296926259865
+          m_Value1: 392656148865616322
+        Parents: []
+        PortModels:
+        - rid: 1007
+        - rid: 1008
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.DisembarkShuttle, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2305843009213694082
+        m_FieldValues: []
+    - rid: 1007
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1006
+        m_Connections:
+        - rid: 1005
+    - rid: 1008
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1006
+        m_Connections: []
+    - rid: 1009
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: -1170, y: 320}
+        ID:
+          m_Value0: 4167511296926259866
+          m_Value1: 392656148865616323
+        Parents: []
+        PortModels:
+        - rid: 1010
+        - rid: 1011
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.JoinServiceQueue, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2377900603251622018
+        m_FieldValues: []
+    - rid: 1010
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1009
+        m_Connections:
+        - rid: 1005
+    - rid: 1011
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1009
+        m_Connections: []
+    - rid: 1012
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: -910, y: 320}
+        ID:
+          m_Value0: 4167511296926259867
+          m_Value1: 392656148865616324
+        Parents: []
+        PortModels:
+        - rid: 1013
+        - rid: 1014
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.AdvanceServiceQueue, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2449958197289549954
+        m_FieldValues: []
+    - rid: 1013
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1012
+        m_Connections:
+        - rid: 1005
+    - rid: 1014
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1012
+        m_Connections: []
+    - rid: 1015
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: -650, y: 320}
+        ID:
+          m_Value0: 4167511296926259868
+          m_Value1: 392656148865616325
+        Parents: []
+        PortModels:
+        - rid: 1016
+        - rid: 1017
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.RequestService, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2522015791327477890
+        m_FieldValues: []
+    - rid: 1016
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1015
+        m_Connections:
+        - rid: 1005
+    - rid: 1017
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1015
+        m_Connections: []
+    - rid: 1018
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: -390, y: 320}
+        ID:
+          m_Value0: 4167511296926259869
+          m_Value1: 392656148865616326
+        Parents: []
+        PortModels:
+        - rid: 1019
+        - rid: 1020
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.PresentOrderTicket, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2594073385365405826
+        m_FieldValues: []
+    - rid: 1019
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1018
+        m_Connections:
+        - rid: 1005
+    - rid: 1020
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1018
+        m_Connections: []
+    - rid: 1021
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: -130, y: 320}
+        ID:
+          m_Value0: 4167511296926259870
+          m_Value1: 392656148865616327
+        Parents: []
+        PortModels:
+        - rid: 1022
+        - rid: 1023
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.WaitForTicketPickup, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2666130979403333762
+        m_FieldValues: []
+    - rid: 1022
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1021
+        m_Connections:
+        - rid: 1005
+    - rid: 1023
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1021
+        m_Connections: []
+    - rid: 1024
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: 130, y: 320}
+        ID:
+          m_Value0: 4167511296926259871
+          m_Value1: 392656148865616328
+        Parents: []
+        PortModels:
+        - rid: 1025
+        - rid: 1026
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.TakeAssignedSeat, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2738188573441261698
+        m_FieldValues: []
+    - rid: 1025
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1024
+        m_Connections:
+        - rid: 1005
+    - rid: 1026
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1024
+        m_Connections: []
+    - rid: 1027
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: 390, y: 320}
+        ID:
+          m_Value0: 4167511296926259872
+          m_Value1: 392656148865616329
+        Parents: []
+        PortModels:
+        - rid: 1028
+        - rid: 1029
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.WaitForMeal, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2810246167479189634
+        m_FieldValues: []
+    - rid: 1028
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1027
+        m_Connections:
+        - rid: 1005
+    - rid: 1029
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1027
+        m_Connections: []
+    - rid: 1030
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: 650, y: 320}
+        ID:
+          m_Value0: 4167511296926259873
+          m_Value1: 392656148865616330
+        Parents: []
+        PortModels:
+        - rid: 1031
+        - rid: 1032
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.ReachDeliveryPoint, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2882303761517117570
+        m_FieldValues: []
+    - rid: 1031
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1030
+        m_Connections:
+        - rid: 1005
+    - rid: 1032
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1030
+        m_Connections: []
+    - rid: 1033
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: 910, y: 320}
+        ID:
+          m_Value0: 4167511296926259874
+          m_Value1: 392656148865616331
+        Parents: []
+        PortModels:
+        - rid: 1034
+        - rid: 1035
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.DropOffCargo, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 2954361355555045506
+        m_FieldValues: []
+    - rid: 1034
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1033
+        m_Connections:
+        - rid: 1005
+    - rid: 1035
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1033
+        m_Connections: []
+    - rid: 1036
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: 1170, y: 320}
+        ID:
+          m_Value0: 4167511296926259875
+          m_Value1: 392656148865616332
+        Parents: []
+        PortModels:
+        - rid: 1037
+        - rid: 1038
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.ReturnToShuttle, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 3026418949592973442
+        m_FieldValues: []
+    - rid: 1037
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1036
+        m_Connections:
+        - rid: 1005
+    - rid: 1038
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1036
+        m_Connections: []
+    - rid: 1039
+      type: {class: ActionNodeModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        Position: {x: 1430, y: 320}
+        ID:
+          m_Value0: 4167511296926259876
+          m_Value1: 392656148865616333
+        Parents: []
+        PortModels:
+        - rid: 1040
+        - rid: 1041
+        NodeType:
+          m_SerializableType: US13.Mobs.BrainAI.Actions.ReachShuttleSeat, Assets, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        NodeTypeID:
+          m_Value0: 12415252085740046517
+          m_Value1: 3098476543630901378
+        m_FieldValues: []
+    - rid: 1040
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: InputPort
+        m_PortDataFlowType: 0
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1039
+        m_Connections:
+        - rid: 1005
+    - rid: 1041
+      type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
+      data:
+        m_Name: OutputPort
+        m_PortDataFlowType: 1
+        m_IsFloating: 0
+        m_NodeModel:
+          rid: 1039
         m_Connections: []

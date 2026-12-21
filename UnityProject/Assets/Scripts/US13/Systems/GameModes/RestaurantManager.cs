@@ -413,6 +413,8 @@ namespace US13.Systems.GameModes
 		{
 			startupError = null;
 			running = false;
+			traffic?.Shutdown();
+			traffic = null;
 			PlayerSpawn.OnNewMindSpawnEvent -= Register;
 			RequestExamineMessage.ServerExamining -= ExamineStation;
 			if (Current == this) Current = null;

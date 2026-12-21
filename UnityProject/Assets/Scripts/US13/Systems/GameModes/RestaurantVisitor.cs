@@ -1,43 +1,32 @@
 using System;
-using System.Linq;
 using UnityEngine;
 using US13.Core.Chat;
 using US13.Core.Lifecycle;
-using US13.Core.Physics;
-using US13.Objects.Engineering;
-using US13.HealthV2.Living;
-using US13.Items;
-using US13.Items.Others;
 using US13.Mobs.BrainAI;
+using US13.Mobs.BrainAI.Actions;
 using US13.Objects.Furniture;
-using US13.Objects;
 using US13.Player;
-using StationInventory = US13.Systems.Inventory.Inventory;
 using US13.Systems.Inventory;
 using US13.Systems.Lobby;
-using US13.UI.Systems.Character;
 using Util;
 using Random = UnityEngine.Random;
 using static US13.Systems.GameModes.RestaurantManager;
 
 namespace US13.Systems.GameModes
 {
-	internal sealed class RestaurantVisitor
+	internal sealed class RestaurantVisitor : IShuttlePassenger, IQueuedCustomer, ITicketCustomer, ISeatedCustomer, ICargoCourier
 	{
 		private enum Stage { Disembark, Queue, Wait, Dine, Deliver, Return, Board }
 		private readonly RestaurantManager restaurant;
 		private readonly PlayerScript actor;
-		private readonly BrainMobAI brain;
+		private readonly HumanoidNpc npc;
 		private readonly float spend;
-		private readonly Vector3Int seat;
-		private bool PlayerControlled => actor.Mind != null && actor.Mind.IsActivelyControlling(Body);
-		private static readonly string[]                 Uniforms = { "BlueShirtAndTie", "BlueSuit", "MedicalScrubsBlue", "BlueGalaxySuit" };
+		private bool PlayerControlled => npc.PlayerControlled;
+		private static readonly string[] Uniforms = { "BlueShirtAndTie", "BlueSuit", "MedicalScrubsBlue", "BlueGalaxySuit" };
 		private Stage stage;
-		private Vector3Int? target;
-		private double timeout, nextMove, nextPulse;
-		private Pickupable ticket;
-		private Paper printedSlip;
-		private string ticketText;
+		private double timeout, nextPulse;
+		private NpcTicket ticket;
+		private bool finishedTrip;
 		private bool died;
 		private BuckleInteract chair;
 		internal int TableNumber { get; private set; }
@@ -52,7 +41,7 @@ namespace US13.Systems.GameModes
 		internal readonly RestaurantTraffic.Flight Flight;
 		internal GameObject Body => actor == null ? null : actor.gameObject;
 		internal RestaurantOrder Order { get; private set; }
-		private Vector3Int Local => actor.RegisterPlayer.LocalPositionServer;
+		private Vector3Int Local => npc.Local;
 		private bool Ashore => actor.RegisterPlayer.Matrix == restaurant.Station.Matrix;
 		internal bool Seated => Accepted && Ashore && chair != null && actor.playerMove.IsBuckled &&
 			actor.playerMove.BuckledToObject.gameObject == chair.gameObject && Local == placeMarker.Seat &&
@@ -63,32 +52,23 @@ namespace US13.Systems.GameModes
 
 		internal static RestaurantVisitor SpawnAt(RestaurantManager restaurant, RestaurantTraffic.Flight flight)
 		{
-			var prefab = Spawn.GetPrefabByName("BlueprintHumanNPC");
-			if (prefab == null) return null;
-			var marker = Spawn.ServerPrefab(prefab, flight.Markers.SpawnCell.ToWorld(flight.Ship.Matrix), AutoOnSpawnServerHook: false);
-			if (!marker.Successful) return null;
-			GameObject body;
+			var sheet = CharacterSheet.GenerateRandomCharacter(restaurant.Mode.PassengerSpecies);
 			string guestName = restaurant.NextName();
-			try
+			sheet.Name = guestName;
+			var prefab = restaurant.Mode.PassengerBlueprint;
+			if (prefab == null) prefab = Spawn.GetPrefabByName("BlueprintHumanNPC");
+			var npc = HumanoidNpcSpawner.SpawnAt(prefab,
+				flight.Markers.SpawnCell.ToWorld(flight.Ship.Matrix), sheet, restaurant.Mode.VisitGraph, true);
+			if (npc == null) return null;
+			var actor = npc.Actor;
+			if (actor.Traversal == null)
 			{
-				var blueprint = marker.GameObject.GetComponent<PlayerBlueprint>();
-				var sheet = CharacterSheet.GenerateRandomCharacter(restaurant.Mode.PassengerSpecies);
-				if (sheet.Species == "Human") sheet.Species = "HumanNPC";
-				sheet.Name = guestName;
-				blueprint.CharacterSheet = sheet;
-				blueprint.nonImportantMind = true;
-				Spawn._ServerFireClientServerSpawnHooks(marker);
-				body = blueprint.spawnedObject;
-			}
-			finally { _ = Despawn.ServerSingle(marker.GameObject); }
-			if (body == null) return null;
-			var actor = body.GetComponent<PlayerScript>();
-			if (actor == null || actor.Traversal == null)
-			{
-				_ = Despawn.ServerSingle(body);
+				Logs.Loggy.Error($"Cannot disembark {guestName} ({sheet.Species}) at berth {flight.Dock}. The spawned body has no traversal component.");
+				_ = Despawn.ServerSingle(npc.gameObject);
 				return null;
 			}
 			if (actor.playerName != guestName) actor.PlayerScriptVisible.SyncPlayerName(actor.playerName, guestName);
+			Logs.Loggy.Info($"Spawned {guestName} ({sheet.Species}) aboard {flight.Ship.Name} at berth {flight.Dock}.");
 			return new RestaurantVisitor(restaurant, flight, actor);
 		}
 
@@ -100,118 +80,115 @@ namespace US13.Systems.GameModes
 			if (!Body.TryGetComponent<RestaurantFoodReceiver>(out _)) Body.AddComponent<RestaurantFoodReceiver>();
 			deliveryPending = flight.Freight;
 			spend = Random.Range(manager.Mode.Rules.MinSpend, manager.Mode.Rules.MaxSpend);
-			brain = actor.playerHealth.brain?.GetBodyPartBehavior<BrainMobAI>();
-			if (brain != null) brain.Graph = manager.Mode.VisitGraph;
-			var slot = actor.DynamicItemStorage.GetNamedItemSlots(NamedSlot.uniform).FirstOrDefault(s => s.IsEmpty);
-			if (slot != null)
-			{
-				var outfit = Spawn.GetPrefabByName(flight.Freight ? "BlueShirtAndTie" : Uniforms[Random.Range(0, Uniforms.Length)]);
-				if (outfit != null) StationInventory.ServerSpawnPrefab(outfit, slot);
-			}
-			seat = flight.Berth.Gate;
+			npc = player.GetComponent<HumanoidNpc>();
+			npc.Activity = this;
+			npc.Equip(NamedSlot.uniform, flight.Freight ? "BlueShirtAndTie" : Uniforms[Random.Range(0, Uniforms.Length)]);
 			actor.playerHealth.OnDeath += OnDeath;
 			Change(Stage.Disembark, 30);
 		}
 
 		private void Change(Stage next, int seconds)
 		{
-			actor.Traversal.CancelCurrentTraversalImmediately();
-			target = null;
+			npc.StopWalking();
 			stage = next;
 			timeout = Now + seconds;
 		}
 
-		private void Say(string text) => Chat.AddLocalMsgToChat($"{Name} says, \"{text}\"", Body);
+		bool IShuttlePassenger.Arriving => stage == Stage.Disembark;
+		bool IShuttlePassenger.Returning => stage == Stage.Return;
+		bool IShuttlePassenger.Boarding => stage == Stage.Board;
+		bool IShuttlePassenger.CanCross => Flight.CanCross;
+		bool IShuttlePassenger.Ashore => Ashore;
+		bool IShuttlePassenger.OnBoard => actor.RegisterPlayer.Matrix == Flight.Ship.Matrix;
+		Vector3Int IShuttlePassenger.Ramp => Flight.Markers.Door;
+		Vector3Int IShuttlePassenger.Outward => Flight.Berth.Outward;
+		Vector3Int IShuttlePassenger.Entry => Flight.Berth.EntryCell;
+		Vector3Int IShuttlePassenger.Gate => Flight.Berth.Gate;
+		Vector3Int IShuttlePassenger.ShuttleSeat => Flight.Markers.SpawnCell;
+		void IShuttlePassenger.Arrived() => Change(Flight.Freight ? Stage.Deliver : Stage.Queue, Flight.Freight ? 100 : 600);
+		void IShuttlePassenger.Boarded() => Change(Stage.Board, 20);
+		void IShuttlePassenger.FinishTrip() => finishedTrip = true;
 
-		// Brain graphs sleep on matrices without players. The round clock also drives the
-		// same movement step on an empty shuttle so visitors can cross the airlock.
-		internal void Navigate()
+		bool IQueuedCustomer.Queuing => stage == Stage.Queue;
+		int IQueuedCustomer.QueueIndex => restaurant.Line.IndexOf(this);
+		Vector3Int[] IServiceCounter.Line => Layout.Line;
+		bool IServiceCounter.CounterOpen => Ashore && restaurant.IsCounter();
+		bool ITicketCustomer.WaitingForTicket => stage == Stage.Wait;
+		void ITicketCustomer.CounterClosed() => Leave("Where did the counter go?");
+
+		void IQueuedCustomer.JoinQueue()
 		{
-			if (departed || target == null || Now < nextMove || actor.Traversal.IsTraversing || actor.playerMove.IsMoving ||
-				actor.playerHealth.IsCrit || actor.playerHealth.IsDead || PlayerControlled) return;
-			nextMove = Now + 0.35;
-			if (Local == target.Value) return;
-			if ((Local - target.Value).sqrMagnitude == 1) actor.Traversal.Move(target.Value);
-			else actor.Traversal.QueueMovementGoal(target.Value, strategies: brain?.Settings.TraversalStrategies, cancelOnSlip: true);
+			if (!restaurant.Line.Contains(this)) restaurant.Line.Add(this);
 		}
 
-		private bool Walk(Vector3Int destination)
+		bool IQueuedCustomer.RequestService()
 		{
-			if (target != destination)
-			{
-				actor.Traversal.CancelCurrentTraversalImmediately();
-				target = destination;
-			}
-			if (brain == null || !brain.CanRun || brain.Graph == null) Navigate();
-			return Local == destination && !actor.playerMove.IsMoving;
-		}
-
-		private void FindCounter()
-		{
-			int place = restaurant.Line.IndexOf(this);
-			if (place < 0 || place >= Layout.Line.Length || !Walk(Layout.Line[place]) || place != 0 || !restaurant.IsCounter()) return;
+			if (!Ashore || !restaurant.IsCounter()) { Leave("Where did the counter go?"); return true; }
+			if (!npc.Walk(Layout.Line[0])) return false;
 			TableNumber = restaurant.FindFreeSeat();
-			if (TableNumber == 0) return;
+			if (TableNumber == 0) return false;
 			placeMarker = Layout.Seating.Plan.Markers[TableNumber];
 			Order = restaurant.Quote(spend);
-			if (Order == null) { Leave("Too expensive for me!"); return; }
-			Change(Stage.Wait, Order.Duration);
+			if (Order == null) Leave("Too expensive for me!");
+			else Change(Stage.Wait, Order.Duration);
+			return true;
+		}
+
+		void ITicketCustomer.PresentTicket()
+		{
+			if (ticket != null) return;
 			PrintTicket();
-			if (Order == null) return;
-			Say($"One {restaurant.Mode.Dishes[Order.Dish].Label}, please! Take my ticket for table {TableNumber}.");
+			if (Order != null) npc.Say($"One {restaurant.Mode.Dishes[Order.Dish].Label}, please! Take my ticket for table {TableNumber}.");
+		}
+
+		void ITicketCustomer.CheckTicket()
+		{
+			if (ticket == null || ticket.Missing) PrintTicket();
+			else ticket.CheckHand();
 		}
 
 		private void PrintTicket()
 		{
-			var paper = Spawn.ServerPrefab("Paper", restaurant.World(Layout.CashierCell)).GameObject;
-			if (paper == null || !paper.TryGetComponent(out ticket) || !paper.TryGetComponent<Paper>(out var slip))
-			{
-				Leave("The printer is jammed.");
-				return;
-			}
-			printedSlip = slip;
-			ticketText = $"TABLE {TableNumber}  /  {Name}\n" +
+			ticket?.Dispose();
+			var text = $"TABLE {TableNumber}  /  {Name}\n" +
 				$"{restaurant.Mode.Dishes[Order.Dish].Label}  -  {Order.Price} cr\n" +
 				placeMarker.Directions;
-			slip.SetServerString(ticketText);
-			ticket.OnInventoryMoveServerEvent.AddListener(OnTicketMoved);
+			ticket = NpcTicket.Print(restaurant.World(Layout.CashierCell), text, AcceptTicket);
+			if (ticket == null) Leave("The printer is jammed.");
 		}
 
-		private void OnTicketMoved(GameObject item)
+		private bool AcceptTicket(PlayerScript player)
 		{
-			if (departed || actor.playerHealth.IsDead || stage != Stage.Wait || Order == null || Now >= Order.Deadline || ticket == null || item != ticket.gameObject) return;
-			var slot = ticket.ItemSlot;
-			var player = slot?.RootPlayer()?.GetComponent<PlayerScript>();
-			if (!restaurant.IsCashier(player) || !player.DynamicItemStorage.GetHandSlots().Contains(slot) ||
-				!Order.Accept(Now)) return;
-			ticket.OnInventoryMoveServerEvent.RemoveListener(OnTicketMoved);
-			ticket = null;
+			if (departed || actor.playerHealth.IsDead || stage != Stage.Wait || Order == null ||
+				Now >= Order.Deadline || !restaurant.IsCashier(player) || !Order.Accept(Now)) return false;
 			restaurant.Line.Remove(this);
 			Change(Stage.Dine, Order.Duration);
 			Chat.AddExamineMsgFromServer(player.gameObject, Description);
-			Say($"I'll be at table {TableNumber}.");
+			npc.Say($"I'll be at table {TableNumber}.");
+			return true;
 		}
 
-		private void Dine()
+		bool ISeatedCustomer.Dining => stage == Stage.Dine;
+		bool ISeatedCustomer.TakeSeat()
 		{
-			if (!restaurant.HasTable(MealCell)) { Leave("My table is gone!"); return; }
-			if (!Seated)
-			{
-				var destination = placeMarker.Seat;
-				if (actor.playerMove.IsBuckled)
-				{
-					if (chair != null && actor.playerMove.BuckledToObject == chair.GetComponent<UniversalObjectPhysics>() &&
-						Local != destination) chair.TryUnbuckle(actor);
-					return;
-				}
-				if (!Walk(destination)) return;
-				chair = restaurant.EmptyChair(destination);
-				if (chair == null) return;
-				chair.BucklePlayer(actor);
-			}
+			if (!restaurant.HasTable(MealCell)) { Leave("My table is gone!"); return true; }
+			return Seated || npc.Sit(placeMarker.Seat, restaurant.EmptyChair, ref chair);
+		}
+
+		void ISeatedCustomer.CheckMeal()
+		{
 			if (Seated) restaurant.ServeTable(this);
 		}
 
+		bool ICargoCourier.Delivering => stage == Stage.Deliver;
+		Vector3Int ICargoCourier.ReceivingCell => Layout.ReceivingCell;
+		void ICargoCourier.DropOff()
+		{
+			Deliver();
+			Leave("Delivery for the kitchen!");
+		}
+
+		// Business deadlines and cleanup must continue even if the graph is paused.
 		internal bool Tick()
 		{
 			if (departed) return true;
@@ -220,7 +197,7 @@ namespace US13.Systems.GameModes
 				OnDeath();
 				return true;
 			}
-			if (Body == null || PlayerControlled)
+			if (finishedTrip || Body == null || PlayerControlled)
 			{
 				Remove();
 				return true;
@@ -245,60 +222,24 @@ namespace US13.Systems.GameModes
 			}
 			if (Order == null && Now >= timeout)
 			{
+				if (stage == Stage.Disembark)
+					Logs.Loggy.Warning($"{Name} failed to disembark at berth {Flight.Dock}. Cell {Local}, " +
+						$"ashore={Ashore}, open={Flight.CanCross}, traversing={actor.Traversal.IsTraversing}, graph={restaurant.Mode.VisitGraph}.");
 				if (stage == Stage.Return || stage == Stage.Board || !Ashore) { Remove(); return true; }
 				Leave("I can't get through.");
 			}
-			switch (stage)
+			if (stage == Stage.Dine && Order != null)
 			{
-				case Stage.Disembark:
-					if (!Ashore)
-					{
-						var ramp = Flight.Markers.Door;
-						Walk(Local == ramp ? ramp - Flight.Berth.Outward : ramp);
-						break;
-					}
-					if (Walk(Flight.Berth.EntryCell))
-					{
-						if (!Flight.Freight) restaurant.Line.Add(this);
-						Change(Flight.Freight ? Stage.Deliver : Stage.Queue, Flight.Freight ? 100 : 600);
-					}
-					break;
-				case Stage.Queue:
-					FindCounter();
-					break;
-				case Stage.Wait:
-					if (!restaurant.IsCounter() || !Ashore) { Leave("Where did the counter go?"); break; }
-					Walk(Layout.Line[0]);
-					if (ticket != null && ticket.ItemSlot != null) OnTicketMoved(ticket.gameObject);
-					else if (ticket == null || !ticket.gameObject.activeInHierarchy) PrintTicket();
-					break;
-				case Stage.Dine:
-					Dine();
-					if (Order == null) break;
-					if (reminders == 0 && Now >= Order.Deadline - Order.Duration / 2d)
-					{
-						reminders++;
-						Say($"Any news about my {restaurant.Mode.Dishes[Order.Dish].Label}?");
-					}
-					else if (reminders == 1 && Now >= Order.Deadline - 30)
-					{
-						reminders++;
-						Say("My shuttle leaves in thirty seconds!");
-					}
-					break;
-				case Stage.Deliver:
-					if (!Walk(Layout.ReceivingCell)) break;
-					Deliver();
-					Leave("Delivery for the kitchen!");
-					break;
-				case Stage.Return:
-					if (!Ashore) { Change(Stage.Board, 20); break; }
-					Walk(Local == seat ? seat + Flight.Berth.Outward : seat);
-					break;
-				case Stage.Board:
-					if (actor.RegisterPlayer.Matrix != Flight.Ship.Matrix || !Walk(Flight.Markers.SpawnCell)) break;
-					Remove();
-					return true;
+				if (reminders == 0 && Now >= Order.Deadline - Order.Duration / 2d)
+				{
+					reminders++;
+					npc.Say($"Any news about my {restaurant.Mode.Dishes[Order.Dish].Label}?");
+				}
+				else if (reminders == 1 && Now >= Order.Deadline - 30)
+				{
+					reminders++;
+					npc.Say("My shuttle leaves in thirty seconds!");
+				}
 			}
 			return false;
 		}
@@ -308,31 +249,18 @@ namespace US13.Systems.GameModes
 			if (!deliveryPending) return;
 			deliveryPending = false;
 			var cargo = restaurant.Deliveries.Peek();
-			var drop = restaurant.World(Layout.DropCell);
-			var crate     = Spawn.ServerPrefab("WoodenCrate", drop).GameObject;
-			var container = crate == null ? null : crate.GetComponent<ObjectContainer>();
-			var goods = Spawn.ServerPrefab(cargo.Prefab, drop, count: cargo.Count);
-			if (!goods.Successful)
+			if (!HumanoidItems.Deliver(Body, restaurant.World(Layout.DropCell), cargo.Prefab, cargo.Count, "WoodenCrate"))
 			{
-				if (crate != null) _ = Despawn.ServerSingle(crate);
 				Flight.Refund();
 				return;
 			}
 			restaurant.Deliveries.Dequeue();
-			foreach (var item in goods.GameObjects)
-			{
-				if (item == null || !item.activeInHierarchy) continue;
-				if (item.TryGetComponent<APCPoweredDevice>(out var device)) device.ChangeToSelfPowered();
-				if (item.TryGetComponent<UniversalObjectPhysics>(out var physics) && physics.IsNotPushable)
-					physics.ServerSetAnchored(false, Body);
-				if (container != null && item.TryGetComponent<Pickupable>(out _)) container.StoreObject(item);
-			}
 			Announce($"{cargo.Prefab} delivered to receiving.", true);
 		}
 
 		internal void Leave(string reason)
 		{
-			Say(reason);
+			npc.Say(reason);
 			Release();
 			Change(Stage.Return, 75);
 		}
@@ -340,17 +268,12 @@ namespace US13.Systems.GameModes
 		private void Release()
 		{
 			restaurant.Line.Remove(this);
-			if (ticket != null)
-			{
-				ticket.OnInventoryMoveServerEvent.RemoveListener(OnTicketMoved);
-				if (ticket.ItemSlot == null && ticket.gameObject.activeInHierarchy) _ = Despawn.ServerSingle(ticket.gameObject);
-				ticket = null;
-			}
+			ticket?.Dispose();
+			ticket = null;
 			if (Body != null && Order != null)
 			{
 				RestaurantPatienceMessage.UpdateGuest(actor, null);
-				if (chair != null && actor.playerMove.BuckledToObject == chair.GetComponent<UniversalObjectPhysics>())
-					chair.TryUnbuckle(actor);
+				npc.Stand(chair);
 			}
 			TableNumber = 0;
 			placeMarker = null;
@@ -361,8 +284,7 @@ namespace US13.Systems.GameModes
 		{
 			// Cancel synchronously without despawning the body during health callbacks.
 			died = true;
-			if (Order != null && printedSlip != null && printedSlip.ServerString == ticketText)
-				printedSlip.SetServerString("CANCELLED\n" + ticketText);
+			ticket?.Cancel();
 			Order?.Cancel();
 			Remove();
 		}
@@ -375,9 +297,10 @@ namespace US13.Systems.GameModes
 			Release();
 			if (deliveryPending) { deliveryPending = false; Flight.Refund(); }
 			if (Body == null) return;
+			npc.Activity = null;
 			if (Body.TryGetComponent<RestaurantFoodReceiver>(out var receiver)) UnityEngine.Object.Destroy(receiver);
 			if (died || PlayerControlled || actor.playerHealth.IsDead) return;
-			actor.Traversal.CancelCurrentTraversalImmediately();
+			npc.StopWalking();
 			_ = Despawn.ServerSingle(Body);
 		}
 	}

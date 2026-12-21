@@ -169,15 +169,19 @@ namespace US13.Core.Lifecycle
 		public static Mind NewSpawnCharacterV2(Occupation requestedOccupation, CharacterSheet character,
 			bool nonImportantMind = false, bool OnlyMind = false)
 		{
+			return NewSpawnCharacterV2(requestedOccupation, character, out _, nonImportantMind, OnlyMind);
+		}
+
+		// A mind can be ghosting or possess a different object by the time spawn hooks finish.
+		public static Mind NewSpawnCharacterV2(Occupation requestedOccupation, CharacterSheet character,
+			out GameObject spawnedBody, bool nonImportantMind = false, bool OnlyMind = false)
+		{
 			//TODO: This is hard-coded for now and shouldn't be here.
 			if (IsValidForBorgName(requestedOccupation))
 				character.Name = StringManager.GetRandomGenericBorgSerialNumberName();
 			//Validate?
 			var mind = SpawnMind(character, nonImportantMind);
-			if (OnlyMind == false)
-			{
-				SpawnAndApplyRole(mind, requestedOccupation, character, SpawnType.NewSpawn);
-			}
+			spawnedBody = OnlyMind ? null : SpawnAndApplyRole(mind, requestedOccupation, character, SpawnType.NewSpawn);
 			return mind;
 		}
 

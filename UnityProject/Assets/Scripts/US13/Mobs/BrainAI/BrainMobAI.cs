@@ -21,6 +21,8 @@ namespace US13.Mobs.BrainAI
 	public class BrainMobAI : BodyPartBehavior, ICanBeEmaggedMob
 	{
 		public BehaviorGraph Graph;
+		[NonSerialized] public bool RunWithoutPlayers;
+		[NonSerialized] private BehaviorGraph activeGraph;
 		public MobBehaviorSettings Settings = new();
 		[SerializeReference, SelectImplementation(typeof(IMobBehaviorSettingsExtension))]
 		public List<IMobBehaviorSettingsExtension> SettingsExtensions = new();
@@ -45,7 +47,7 @@ namespace US13.Mobs.BrainAI
 		public bool CanRun => Context != null && Context.Health != null && Context.Health == attachedHealth && CustomNetworkManager.IsServer && available && Enabled &&
 			Owner != null && Owner.isActiveAndEnabled && attachedHealth != null && Body != null &&
 			!attachedHealth.IsDead && !IsControlledByPlayer && Body.UniversalObjectPhysics != null &&
-			Body.UniversalObjectPhysics.IsVisible && attachedHealth.RegisterTile?.Matrix?.PresentPlayers?.Count > 0;
+			Body.UniversalObjectPhysics.IsVisible && (RunWithoutPlayers || attachedHealth.RegisterTile?.Matrix?.PresentPlayers?.Count > 0);
 
 		private bool hasSetHome = false;
 
@@ -134,6 +136,15 @@ namespace US13.Mobs.BrainAI
 
 		private void Tick()
 		{
+			if (activeGraph != Graph)
+			{
+				Stop();
+				activeGraph = Graph;
+				if (agent != null)
+				{
+					MobGraphRuntime.Assign(agent, Graph);
+				}
+			}
 			if (!CanRun || Graph == null) { Stop(); return; }
 
 			if (hasSetHome == false)
@@ -146,14 +157,13 @@ namespace US13.Mobs.BrainAI
 				// Init clones the asset. The organ owns ticking, so Unity's automatic Start/Update stay disabled.
 				agent = gameObject.AddComponent<BehaviorGraphAgent>();
 				agent.enabled = false;
-				agent.Graph = Graph;
-				agent.Init();
-				if (agent.Graph == null)
-				{
-					Loggy.Error($"Invalid mob behavior graph on {name}", Category.Mobs);
-					OnBehaviorDisabled();
-					return;
-				}
+				MobGraphRuntime.Assign(agent, Graph);
+			}
+			if (agent.Graph == null)
+			{
+				Loggy.Error($"Invalid mob behavior graph on {name}", Category.Mobs);
+				OnBehaviorDisabled();
+				return;
 			}
 			if (!running)
 			{
@@ -191,9 +201,7 @@ namespace US13.Mobs.BrainAI
 			if (attachedHealth != null) OnRemovedFromBody(attachedHealth);
 			if (agent != null)
 			{
-				var instance = agent.Graph;
-				agent.Graph = null; // Release nodes and callbacks before destroying the runtime clone.
-				if (instance != null) UnityEngine.Object.Destroy(instance);
+				MobGraphRuntime.Assign(agent, null);
 				UnityEngine.Object.Destroy(agent);
 			}
 			agent = null;
@@ -224,6 +232,18 @@ namespace US13.Mobs.BrainAI
 			if (state == null) return;
 			isEmagged = state.IsEmagged;
 			isPerformingTask = state.IsPerformingTask;
+		}
+	}
+	// Assigning a graph releases node callbacks, but the old runtime ScriptableObject
+	// still belongs to the scheduler. Only pass agents initialized through this helper.
+	internal static class MobGraphRuntime
+	{
+		internal static void Assign(BehaviorGraphAgent agent, BehaviorGraph source)
+		{
+			var previous = agent.Graph;
+			agent.Graph = source;
+			if (previous != null && previous != source) UnityEngine.Object.Destroy(previous);
+			if (source != null) agent.Init();
 		}
 	}
 }
