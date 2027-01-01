@@ -2,6 +2,7 @@ using Core.Lighting_System.Light2D;
 using UnityEngine;
 using US13.Core.Lifecycle;
 using US13.Tilemaps.Behaviours.Layers;
+using US13.Tilemaps.Behaviours.Meta.Atmospherics.Data.Reactions;
 using US13.Tilemaps.Utils;
 using Util;
 using UniversalObjectPhysics = US13.Core.Physics.UniversalObjectPhysics;
@@ -18,6 +19,11 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		/// Node this hotspot lives on.
 		/// </summary>
 		public MetaDataNode node;
+
+		// A spark can ignite a small pocket of gas without heating the entire tile.
+		public float IgnitionTemperature;
+		public float FlameTemperature;
+		public SpreadingFireReaction FlameSource;
 
 		//The fire light on this hotspot's tile
 		private NetworkLight firelight;

@@ -779,6 +779,17 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics.Data.Reactions
 			return gasReactions[i];
 		}
 
+		internal static bool HasHotspotFuel(GasMix gasMix)
+		{
+			var reactions = All;
+			for (int i = 0; i < reactions.Length; i++)
+			{
+				if (reactions[i].Reaction is IHotspotReaction fire && fire.HasFuel(gasMix)) return true;
+			}
+
+			return false;
+		}
+
 		public static GasReactions[] All
 		{
 			get

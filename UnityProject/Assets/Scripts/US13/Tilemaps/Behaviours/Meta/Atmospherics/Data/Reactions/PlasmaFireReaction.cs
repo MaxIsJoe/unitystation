@@ -3,18 +3,18 @@ using US13.Tilemaps.Behaviours.Meta.Utils;
 
 namespace US13.Tilemaps.Behaviours.Meta.Atmospherics.Data.Reactions
 {
-	public class PlasmaFireReaction : Reaction
+	public class PlasmaFireReaction : SpreadingFireReaction
 	{
-		public bool Satisfies(GasMix gasMix)
+
+		public override bool HasFuel(GasMix gasMix)
 		{
-			throw new System.NotImplementedException();
+			return gasMix.GetMoles(Gas.Plasma) >= 0.5f;
 		}
 
-		public void React(GasMix gasMix, MetaDataNode node)
+		protected override bool Burn(GasMix gasMix, MetaDataNode node, float temperature)
 		{
 			var energyReleased = 0f;
-			var temperature = gasMix.Temperature;
-			var oldHeatCapacity = gasMix.WholeHeatCapacity;
+			float oldHeatCapacity = gasMix.WholeHeatCapacity;
 
 			//More plasma released at higher temperatures
 			float temperatureScale;
@@ -78,15 +78,11 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics.Data.Reactions
 				if (newHeatCapacity > AtmosConstants.MINIMUM_HEAT_CAPACITY)
 				{
 					gasMix.SetTemperature((gasMix.Temperature * oldHeatCapacity + energyReleased) / newHeatCapacity);
+					return true;
 				}
 			}
 
-			//Create fire if possible
-			if (gasMix.Temperature > AtmosDefines.FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-			{
-				//Dont do expose as we are off the main thread
-				node.ReactionManager.ExposeHotspot(node.LocalPosition, doExposure: false);
-			}
+			return false;
 		}
 	}
 }

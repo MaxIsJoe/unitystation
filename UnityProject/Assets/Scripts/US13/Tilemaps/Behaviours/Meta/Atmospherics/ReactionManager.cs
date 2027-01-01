@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading;
 using Logs;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -11,6 +12,7 @@ using US13.Managers.UpdateManager;
 using US13.Messages.Server;
 using US13.Tilemaps.Behaviours.Layers;
 using US13.Tilemaps.Behaviours.Meta.Atmospherics.Data;
+using US13.Tilemaps.Behaviours.Meta.Atmospherics.Data.Reactions;
 using US13.Tilemaps.Behaviours.Meta.Utils;
 using US13.Tilemaps.Behaviours.Objects;
 using US13.Tilemaps.Utils;
@@ -38,12 +40,15 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		private readonly List<MetaDataNode> winds = new List<MetaDataNode>();
 
 		private readonly object hotspotQueueLock = new object();
-		private List<MetaDataNode> hotspotsToAdd = new List<MetaDataNode>();
+		private List<(MetaDataNode node, float temperature)> hotspotsToAdd = new();
+		private List<(MetaDataNode node, float temperature)> ignitionBatch = new();
+		private List<(MetaDataNode node, bool canMix)> fireNeighbours = new(4);
 		private List<MetaDataNode> hotspotsToRemove = new List<MetaDataNode>();
 		private List<MetaDataNode> hotspotBatch = new List<MetaDataNode>();
 		private TilemapDamage[] tilemapDamages;
 
 		private float timePassed;
+		private int pendingFireTicks;
 		private int reactionTick;
 
 		private readonly List<MetaDataNode> activeWindEffectSpots = new List<MetaDataNode>(30);
@@ -171,19 +176,32 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 				foreach (var entry in hotspots)
 				{
 					var node = entry.Value;
-					// Combustion can release heat after the last pressure check. Keep burning
-					// gas in the simulation so it can mix with connected neighbours.
-					if (node.GasMixLocal.Temperature >= AtmosDefines.FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-					{
-						atmos.UpdateNode(node);
-					}
-
+					atmos.UpdateNode(node);
 					ExposeHotspotTiles(entry.Key, node);
 				}
 			}
 
-			reactionTick++;
+			Interlocked.Increment(ref pendingFireTicks);
 			Profiler.EndSample();
+		}
+
+		private void SpreadFire(Hotspot hotspot)
+		{
+			var source = hotspot.node;
+			var reaction = hotspot.FlameSource;
+			var temperature = hotspot.FlameTemperature;
+			if (source.IsOccupied || source.IsIsolatedNode || source.IsSpace) return;
+			if (!reaction.HasFuel(source.GasMixLocal) || !IsAllowedHotSpot(source, temperature)) return;
+
+			// Reuse the atmosphere's connections, including directional window and door checks.
+			fireNeighbours.Clear();
+			source.AddNeighborsToList(ref fireNeighbours);
+			foreach (var (neighbour, canMix) in fireNeighbours)
+			{
+				if (!canMix || neighbour.IsSpace || neighbour.HasHotspot) continue;
+				if (!reaction.CanSpreadTo(source, neighbour)) continue;
+				neighbour.ReactionManager.QueueIgnition(neighbour, temperature);
+			}
 		}
 
 		private void ApplyHotspotChanges()
@@ -192,21 +210,21 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			lock (hotspotQueueLock)
 			{
 				if (hotspotsToAdd.Count == 0 && hotspotsToRemove.Count == 0) return;
-				(hotspotBatch, hotspotsToAdd) = (hotspotsToAdd, hotspotBatch);
+				(ignitionBatch, hotspotsToAdd) = (hotspotsToAdd, ignitionBatch);
 			}
 
 			try
 			{
-				for (int i = hotspotBatch.Count - 1; i >= 0; i--)
+				for (int i = ignitionBatch.Count - 1; i >= 0; i--)
 				{
-					var node = hotspotBatch[i];
+					var (node, temperature) = ignitionBatch[i];
 					if (node.HasHotspot || hotspots.ContainsKey(node.LocalPosition)) continue;
 
-					node.Hotspot = new Hotspot(node);
+					node.Hotspot = new Hotspot(node) { IgnitionTemperature = temperature };
 					hotspots.TryAdd(node.LocalPosition, node);
+					AtmosManager.Instance.UpdateNode(node);
 					node.Hotspot.OnCreation();
 				}
-				hotspotBatch.Clear();
 
 				lock (hotspotQueueLock)
 				{
@@ -225,6 +243,7 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			}
 			finally
 			{
+				ignitionBatch.Clear();
 				hotspotBatch.Clear();
 			}
 		}
@@ -281,12 +300,14 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 
 		public void DoTick()
 		{
-			if (reactionTick <= 3)
-			{
-				return;
-			}
+			int elapsed = Interlocked.Exchange(ref pendingFireTicks, 0);
+			if (elapsed == 0) return;
 
-			reactionTick = 0;
+			// Spread on the atmos thread at the exposure cadence. Keep the slower
+			// lifetime and colour checks at their original four-tick interval.
+			reactionTick += elapsed;
+			bool checkLifetime = reactionTick >= 4;
+			if (checkLifetime) reactionTick = 0;
 			if (hotspots.IsEmpty) return;
 
 			// The main thread owns hotspot lifetime. A removal can race this enumeration.
@@ -295,6 +316,14 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 				var node = entry.Value;
 				var hotspot = node.Hotspot;
 				if (hotspot == null) continue;
+				if (hotspot.FlameSource != null)
+				{
+					SpreadFire(hotspot);
+					hotspot.FlameSource = null;
+					hotspot.FlameTemperature = 0;
+				}
+
+				if (!checkLifetime) continue;
 				if (IsAllowedHotSpot(node))
 				{
 					hotspot.Process();
@@ -405,17 +434,22 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		{
 			MetaDataNode node = metaDataLayer.Get(localPosition, false);
 			if(node.Exists == false) return;
+			QueueIgnition(node, exposeTemperature);
+		}
 
-			if(IsAllowedHotSpot(node, exposeTemperature) == false) return;
+		private void QueueIgnition(MetaDataNode node, float exposeTemperature)
+		{
+			if (exposeTemperature < 0) exposeTemperature = node.GasMixLocal.Temperature;
+			if (!IsAllowedHotSpot(node, exposeTemperature)) return;
 
 			// Allocate the hotspot only if this request wins the tile in UpdateMe.
 			lock (hotspotQueueLock)
 			{
-				hotspotsToAdd.Add(node);
+				hotspotsToAdd.Add((node, exposeTemperature));
 			}
 		}
 
-		private bool IsAllowedHotSpot(MetaDataNode node, float exposeTemperature = -1f)
+		public bool IsAllowedHotSpot(MetaDataNode node, float exposeTemperature = -1f)
 		{
 			//Only need to check stuff which has nodes as we are checking gas contents afterwards
 			if(node == null) return false;
@@ -432,12 +466,9 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 
 			//Minimum oxygen requirement
 			if(gasMix.GetMoles(Gas.Oxygen) < 0.5f) return false;
+			if(gasMix.GetMoles(Gas.HyperNoblium) >= AtmosDefines.REACTION_OPPRESSION_THRESHOLD) return false;
 
-			//Minimum plasma/tritium requirement
-			if (gasMix.GetMoles(Gas.Plasma) < 0.5f && gasMix.GetMoles(Gas.Tritium) < 0.5f)
-			{
-				return false;
-			}
+			if (!GasReactions.HasHotspotFuel(gasMix)) return false;
 
 			//Too much water vapor to sustain a hotspot
 			if (gasMix.GasRatio(Gas.WaterVapor) >= MINIMUM_AMOUNT_OF_DAMPNESS_IN_THE_AIR)

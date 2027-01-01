@@ -556,7 +556,10 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			{
 				if(ReactionMoleCheck(gasReaction, gasMix)) continue;
 
-				if (gasMix.Temperature < gasReaction.MinimumTileTemperature || gasMix.Temperature > gasReaction.MaximumTileTemperature) continue;
+				var temperature = gasReaction.Reaction is SpreadingFireReaction
+					? SpreadingFireReaction.ReactionTemperature(gasMix, node)
+					: gasMix.Temperature;
+				if (temperature < gasReaction.MinimumTileTemperature || temperature > gasReaction.MaximumTileTemperature) continue;
 
 				if (gasMix.Pressure < gasReaction.MinimumTilePressure || gasMix.Pressure > gasReaction.MaximumTilePressure) continue;
 

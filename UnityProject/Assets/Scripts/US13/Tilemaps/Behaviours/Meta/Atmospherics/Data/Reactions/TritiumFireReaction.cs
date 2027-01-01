@@ -3,9 +3,15 @@ using US13.Systems.Radiation;
 
 namespace US13.Tilemaps.Behaviours.Meta.Atmospherics.Data.Reactions
 {
-	public class TritiumFireReaction : Reaction
+	public class TritiumFireReaction : IHotspotReaction
 	{
 		private static System.Random rnd = new System.Random();
+
+		public bool HasFuel(GasMix gasMix)
+		{
+			return gasMix.GetMoles(Gas.Tritium) >= 0.5f;
+		}
+
 		public bool Satisfies(GasMix gasMix)
 		{
 			throw new System.NotImplementedException();
