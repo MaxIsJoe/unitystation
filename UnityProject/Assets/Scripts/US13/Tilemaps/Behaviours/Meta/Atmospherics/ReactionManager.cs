@@ -4,9 +4,7 @@ using System.Collections.Generic;
 using Logs;
 using UnityEngine;
 using UnityEngine.Profiling;
-using US13.Core.Utils;
 using US13.Health;
-using US13.HealthV2;
 using US13.Managers.MatrixManager;
 using US13.Managers.NetworkManagement;
 using US13.Managers.UpdateManager;
@@ -16,7 +14,6 @@ using US13.Tilemaps.Behaviours.Meta.Atmospherics.Data;
 using US13.Tilemaps.Behaviours.Meta.Utils;
 using US13.Tilemaps.Behaviours.Objects;
 using US13.Tilemaps.Utils;
-using Util;
 using Random = UnityEngine.Random;
 
 namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
@@ -26,8 +23,8 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 	/// </summary>
 	public class ReactionManager : MonoBehaviour
 	{
-		private float RollingAverageN = 50;
-		private float PushMultiplier = 4;
+		private readonly float RollingAverageN = 50;
+		private readonly float PushMultiplier = 4;
 
 		private GameObject fireLight = null;
 		public GameObject FireLightPrefab => fireLight;
@@ -38,21 +35,19 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		private Matrix matrix;
 
 		private ConcurrentDictionary<Vector3Int, MetaDataNode> hotspots;
-		private ThreadSafeList<MetaDataNode> winds;
-		private GenericDelegate<MetaDataNode> windsNodeDelegator;
+		private readonly List<MetaDataNode> winds = new List<MetaDataNode>();
 
-		private List<Hotspot> hotspotsToAdd;
-		private List<Vector3Int> hotspotsToRemove;
+		private readonly object hotspotQueueLock = new object();
+		private List<MetaDataNode> hotspotsToAdd = new List<MetaDataNode>();
+		private List<MetaDataNode> hotspotsToRemove = new List<MetaDataNode>();
+		private List<MetaDataNode> hotspotBatch = new List<MetaDataNode>();
 		private TilemapDamage[] tilemapDamages;
 
 		private float timePassed;
 		private int reactionTick;
 
-		private HashSet<MetaDataNode> activeWindEffectSpots = new HashSet<MetaDataNode>(30);
-
-		private HashSet<MetaDataNode> windEffectsToRemove = new HashSet<MetaDataNode>(30);
-
-		private List<WindEffectData> windEffectNodes = new List<WindEffectData>(30);
+		private readonly List<MetaDataNode> activeWindEffectSpots = new List<MetaDataNode>(30);
+		private readonly List<WindEffectData> windEffectNodes = new List<WindEffectData>(30);
 
 		private const float WindParticleBlockTime = 3f;
 		private const float MINIMUM_AMOUNT_OF_DAMPNESS_IN_THE_AIR = 0.25f;
@@ -70,7 +65,7 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		/// reused when applying exposures to lots of tiles to avoid creating GC from
 		/// lambdas.
 		/// </summary>
-		private ApplyExposure applyExposure = new ApplyExposure();
+		private readonly ApplyExposure applyExposure = new ApplyExposure();
 
 
 		private void Awake()
@@ -80,11 +75,6 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			matrix = GetComponent<Matrix>();
 
 			hotspots = new ConcurrentDictionary<Vector3Int, MetaDataNode>();
-			winds =  new ThreadSafeList<MetaDataNode>();
-			windsNodeDelegator = ProcessWindNodes;
-
-			hotspotsToRemove = new List<Vector3Int>();
-			hotspotsToAdd = new List<Hotspot>();
 			tilemapDamages = GetComponentsInChildren<TilemapDamage>();
 		}
 
@@ -126,17 +116,17 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		{
 			Profiler.BeginSample("Wind Effect Time Check");
 
-			windEffectsToRemove.Clear();
-			foreach (var metaDataNode in activeWindEffectSpots)
+			var deltaTime = Time.deltaTime;
+			for (int i = activeWindEffectSpots.Count - 1; i >= 0; i--)
 			{
-				metaDataNode.windEffectTime -= Time.deltaTime;
-				if(metaDataNode.windEffectTime > 0) continue;
-				windEffectsToRemove.Add(metaDataNode);
-			}
+				var node = activeWindEffectSpots[i];
+				node.windEffectTime -= deltaTime;
+				if (node.windEffectTime > 0) continue;
 
-			foreach (var metaDataNode in windEffectsToRemove)
-			{
-				activeWindEffectSpots.Remove(metaDataNode);
+				// Timer order doesn't matter. The last entry has already been updated.
+				int last = activeWindEffectSpots.Count - 1;
+				activeWindEffectSpots[i] = activeWindEffectSpots[last];
+				activeWindEffectSpots.RemoveAt(last);
 			}
 
 			Profiler.EndSample();
@@ -145,48 +135,29 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 
 			windEffectNodes.Clear();
 
-			winds.Iterate(windsNodeDelegator);
+			lock (winds)
+			{
+				// Keep the original push order, then compact expired winds in one pass.
+				bool expired = false;
+				for (int i = winds.Count - 1; i >= 0; i--)
+				{
+					var node = winds[i];
+					ProcessWindNodes(node);
+					if (!node.HasWind) expired = true;
+				}
+
+				if (expired) winds.RemoveAll(node => !node.HasWind);
+			}
 
 			PlayWindEffect.SendToAll(windEffectNodes);
 
 			Profiler.EndSample();
 
 			Profiler.BeginSample("HotspotModify");
-			//perform the actual logic that needs to happen for adding / removing hotspots that have been
-			//queued up to be added / removed
-			for (int i = hotspotsToAdd.Count - 1; i >= 0; i--)
-			{
-				var addedHotspot = hotspotsToAdd[i];
-				if (!hotspots.ContainsKey(addedHotspot.node.LocalPosition) &&
-				    // only process the addition if it hasn't already been done, which
-				    // could happen if multiple things try to add a hotspot to the same tile
-				    addedHotspot.node.Hotspot == null)
-				{
-					addedHotspot.node.Hotspot = addedHotspot;
-					hotspots.TryAdd(addedHotspot.node.LocalPosition, addedHotspot.node);
-					addedHotspot.OnCreation();
-				}
-			}
-
-			for (int i = hotspotsToRemove.Count - 1; i >= 0; i--)
-			{
-				var removedHotspot = hotspotsToRemove[i];
-				if (hotspots.TryGetValue(removedHotspot, out var affectedNode) &&
-				    // only process the removal if it hasn't already been done, which
-				    // could happen if multiple things try to remove a hotspot to the same tile)
-				    affectedNode.HasHotspot)
-				{
-					affectedNode.Hotspot.OnRemove();
-					affectedNode.Hotspot = null;
-					hotspots.TryRemove(removedHotspot, out _);
-				}
-			}
-
-			hotspotsToAdd.Clear();
-			hotspotsToRemove.Clear();
+			ApplyHotspotChanges();
 
 			//Do hotspot checks every 0.5 seconds
-			timePassed += Time.deltaTime;
+			timePassed += deltaTime;
 			if (timePassed < 0.5)
 			{
 				Profiler.EndSample();
@@ -194,21 +165,77 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			}
 			timePassed = 0;
 
-			//hotspot spread to adjacent tiles and damage
-			foreach (MetaDataNode node in hotspots.Values)
+			if (!hotspots.IsEmpty)
 			{
-				ExposeHotspot(node.LocalPosition);
+				var atmos = AtmosManager.Instance;
+				foreach (var entry in hotspots)
+				{
+					var node = entry.Value;
+					// Combustion can release heat after the last pressure check. Keep burning
+					// gas in the simulation so it can mix with connected neighbours.
+					if (node.GasMixLocal.Temperature >= AtmosDefines.FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
+					{
+						atmos.UpdateNode(node);
+					}
+
+					ExposeHotspotTiles(entry.Key, node);
+				}
 			}
 
 			reactionTick++;
 			Profiler.EndSample();
 		}
 
+		private void ApplyHotspotChanges()
+		{
+			// Swap queues so the atmos thread can enqueue while Unity processes callbacks.
+			lock (hotspotQueueLock)
+			{
+				if (hotspotsToAdd.Count == 0 && hotspotsToRemove.Count == 0) return;
+				(hotspotBatch, hotspotsToAdd) = (hotspotsToAdd, hotspotBatch);
+			}
+
+			try
+			{
+				for (int i = hotspotBatch.Count - 1; i >= 0; i--)
+				{
+					var node = hotspotBatch[i];
+					if (node.HasHotspot || hotspots.ContainsKey(node.LocalPosition)) continue;
+
+					node.Hotspot = new Hotspot(node);
+					hotspots.TryAdd(node.LocalPosition, node);
+					node.Hotspot.OnCreation();
+				}
+				hotspotBatch.Clear();
+
+				lock (hotspotQueueLock)
+				{
+					(hotspotBatch, hotspotsToRemove) = (hotspotsToRemove, hotspotBatch);
+				}
+
+				for (int i = hotspotBatch.Count - 1; i >= 0; i--)
+				{
+					var position = hotspotBatch[i].LocalPosition;
+					if (!hotspots.TryGetValue(position, out var affectedNode) || !affectedNode.HasHotspot) continue;
+
+					affectedNode.Hotspot.OnRemove();
+					affectedNode.Hotspot = null;
+					hotspots.TryRemove(position, out _);
+				}
+			}
+			finally
+			{
+				hotspotBatch.Clear();
+			}
+		}
+
 		private void ProcessWindNodes(MetaDataNode windyNode)
 		{
-			windyNode.WindData[(int) PushType.Wind] = (Vector2) windyNode.WindDirection * (windyNode.WindForce);
+			var force = windyNode.WindForce;
+			Vector2 direction = windyNode.WindDirection;
+			windyNode.WindData[(int) PushType.Wind] = direction * force;
 
-			if (windyNode.WindForce > (int) WindStrength.WEAK)
+			if (force > (int) WindStrength.WEAK)
 			{
 				var registerTiles = matrix.GetRegisterTile(windyNode.LocalPosition, true);
 				for (int i = 0; i < registerTiles.Count; i++)
@@ -217,50 +244,39 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 
 					//Quicker to get all RegisterTiles and grab the cached PushPull component from it than to get it manually using Get<>
 					if (registerTile.ObjectPhysics.HasComponent == false) continue;
-					if (registerTile.ObjectPhysics.Component.Intangible) continue;
-
 					var pushable = registerTile.ObjectPhysics.Component;
-					if (pushable.isNotPushable) return;
-					float correctedForce = (windyNode.WindForce) / (int) pushable.GetSize();
+					if (pushable.Intangible) continue;
+					if (pushable.isNotPushable || pushable.NewtonianMovement.sqrMagnitude > 0) return;
 
-					correctedForce = Mathf.Clamp(correctedForce, 0, 30);
+					if (!pushable.CanBeWindPushed) continue;
 
-					if (pushable.NewtonianMovement.magnitude > 0) return;
+					float correctedForce = Mathf.Clamp(force / (int) pushable.GetSize(), 0, 30);
+					pushable.NewtonianPush(direction, Random.Range((float)(correctedForce * 0.8), correctedForce),
+						spinFactor: Random.Range(1, 150), inAim: null);
 
-					if (pushable.CanBeWindPushed)
+					if (pushable.stickyMovement && pushable.CanBeWindPushed)
 					{
-						pushable.NewtonianPush( (Vector2)windyNode.WindDirection, Random.Range((float)(correctedForce * 0.8), correctedForce),  spinFactor: Random.Range(1, 150), inAim:null);
-					}
-
-
-					if (pushable.stickyMovement && windyNode.WindForce > (int)WindStrength.WEAK && pushable.CanBeWindPushed )
-					{
-						if (windyNode.WindForce * 0.15f > 0.25f)
-						{
-							pushable.NewtonianPush(windyNode.WindDirection, windyNode.WindForce * 0.15f,
-								windyNode.WindForce * 0.05f, spinFactor: Random.Range(20, 150), inAim:null);
-						}
+						pushable.NewtonianPush(direction, force * 0.15f, force * 0.05f,
+							spinFactor: Random.Range(20, 150), inAim: null);
 					}
 				}
-
 			}
 
-			windyNode.WindForce = (windyNode.WindForce * ((RollingAverageN - 1) / RollingAverageN));
+			windyNode.WindForce = force * ((RollingAverageN - 1) / RollingAverageN);
 			if (windyNode.WindForce < 0.25f)
 			{
-				winds.Remove(windyNode);
 				windyNode.WindForce = 0;
 				windyNode.WindDirection = Vector2Int.zero;
 				windyNode.WindData[(int) PushType.Wind] = Vector2.zero;
 				return;
 			}
 
-			if(activeWindEffectSpots.Contains(windyNode)) return;
+			if (windyNode.windEffectTime > 0) return;
 			windyNode.windEffectTime = WindParticleBlockTime;
 			activeWindEffectSpots.Add(windyNode);
 
 			windEffectNodes.Add(new WindEffectData(windyNode.PositionMatrix.NetworkedMatrix.MatrixSync.netId,
-				windyNode.LocalPosition, windyNode.WindDirection));
+				windyNode.LocalPosition, direction));
 		}
 
 		public void DoTick()
@@ -271,14 +287,17 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			}
 
 			reactionTick = 0;
+			if (hotspots.IsEmpty) return;
 
-			//process the current hotspots, removing ones that can't sustain anymore.
-			//(but we actually perform the add / remove after this loop so we don't concurrently modify the dict)
-			foreach (MetaDataNode node in hotspots.Values)
+			// The main thread owns hotspot lifetime. A removal can race this enumeration.
+			foreach (var entry in hotspots)
 			{
+				var node = entry.Value;
+				var hotspot = node.Hotspot;
+				if (hotspot == null) continue;
 				if (IsAllowedHotSpot(node))
 				{
-					node.Hotspot.Process();
+					hotspot.Process();
 				}
 				else
 				{
@@ -304,20 +323,23 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		public void RemoveHotspot(MetaDataNode node)
 		{
 			//removal will be processed later in update
-			hotspotsToRemove.Add(node.LocalPosition);
+			lock (hotspotQueueLock)
+			{
+				hotspotsToRemove.Add(node);
+			}
 		}
 
 		public void ExtinguishHotspot(Vector3Int localPosition)
 		{
-			if (HasHotspot(localPosition))
+			if (hotspots.TryGetValue(localPosition, out var node) && node.HasHotspot)
 			{
-				RemoveHotspot(hotspots[localPosition].Hotspot.node);
+				RemoveHotspot(node);
 			}
 		}
 
 		public bool HasHotspot(Vector3Int localPosition)
 		{
-			return hotspots.ContainsKey(localPosition) && hotspots[localPosition].Hotspot != null;
+			return hotspots.TryGetValue(localPosition, out var node) && node.HasHotspot;
 		}
 
 		/// <summary>
@@ -354,14 +376,29 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			//Only do expose if allowed, prevents thread errors when being called off of main thread
 			if(doExposure == false) return;
 
-			//If we already have hotspot expose everything on this tile
-			Expose(localPosition, localPosition);
+			ExposeHotspotTiles(localPosition, hotspot);
+		}
+
+		private void ExposeHotspotTiles(Vector3Int localPosition, MetaDataNode hotspot)
+		{
+			Vector3Int hotspotWorldPosition;
+			try
+			{
+				hotspotWorldPosition = MatrixManager.LocalToWorldInt(localPosition, matrix.MatrixInfo);
+			}
+			catch (Exception e)
+			{
+				Loggy.Error(e.ToString());
+				return;
+			}
+
+			Expose(localPosition, localPosition, hotspot, hotspotWorldPosition);
 
 			//Expose impassable things on the adjacent tiles too
-			Expose(localPosition, localPosition + Vector3Int.right);
-			Expose(localPosition, localPosition + Vector3Int.left);
-			Expose(localPosition, localPosition + Vector3Int.up);
-			Expose(localPosition, localPosition + Vector3Int.down);
+			Expose(localPosition, localPosition + Vector3Int.right, hotspot, hotspotWorldPosition);
+			Expose(localPosition, localPosition + Vector3Int.left, hotspot, hotspotWorldPosition);
+			Expose(localPosition, localPosition + Vector3Int.up, hotspot, hotspotWorldPosition);
+			Expose(localPosition, localPosition + Vector3Int.down, hotspot, hotspotWorldPosition);
 		}
 
 		private void InternalTryAddHotspot(Vector3Int localPosition, float exposeTemperature = -1f)
@@ -371,9 +408,11 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 
 			if(IsAllowedHotSpot(node, exposeTemperature) == false) return;
 
-			//Igniting
-			//Addition will be done later in Update
-			hotspotsToAdd.Add(new Hotspot(node));
+			// Allocate the hotspot only if this request wins the tile in UpdateMe.
+			lock (hotspotQueueLock)
+			{
+				hotspotsToAdd.Add(node);
+			}
 		}
 
 		private bool IsAllowedHotSpot(MetaDataNode node, float exposeTemperature = -1f)
@@ -410,116 +449,52 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 			return true;
 		}
 
-		private void Expose(Vector3Int hotspotPosition, Vector3Int atLocalPosition)
+		private void Expose(Vector3Int hotspotPosition, Vector3Int atLocalPosition, MetaDataNode hotspot,
+			Vector3Int hotspotWorldPosition)
 		{
+			bool isSideExposure = hotspotPosition != atLocalPosition;
+			Profiler.BeginSample(isSideExposure ? "SideExposure" : "DirectExposure");
 			try
 			{
-				InternalExpose(hotspotPosition, atLocalPosition);
+				var atWorldPosition = hotspotWorldPosition;
+				if (isSideExposure)
+				{
+					// Burning tiles get their own direct exposure. Flames only brush occupied neighbours.
+					if (hotspots.ContainsKey(atLocalPosition) || !metaDataLayer.Get(atLocalPosition).IsOccupied) return;
+					atWorldPosition = MatrixManager.LocalToWorldInt(atLocalPosition, matrix.MatrixInfo);
+				}
+
+				applyExposure.FireExposure.Update(hotspot, hotspotWorldPosition, atLocalPosition, atWorldPosition);
+				matrix.ServerObjects.InvokeOnObjects(applyExposure, atLocalPosition);
+
+				foreach (var tilemapDamage in tilemapDamages)
+				{
+					tilemapDamage.OnExposed(applyExposure.FireExposure);
+				}
 			}
 			catch (Exception e)
 			{
 				Loggy.Error(e.ToString());
 			}
-		}
-
-		private void InternalExpose(Vector3Int hotspotPosition, Vector3Int atLocalPosition)
-		{
-			Profiler.BeginSample("ExposureInit");
-
-			if (hotspots.ContainsKey(hotspotPosition) == false)
-			{
-				Loggy.Error("Hotspot position key was not found in the hotspots dictionary", Category.Atmos);
-				return;
-			}
-
-			var isSideExposure = hotspotPosition != atLocalPosition;
-
-			Profiler.EndSample();
-
-			if (isSideExposure)
-			{
-				//Side exposure logic
-				SideExposure(hotspotPosition, atLocalPosition);
-				return;
-			}
-
-			//Direct exposure logic
-			DirectExposure(hotspotPosition, atLocalPosition);
-		}
-
-		private void DirectExposure(Vector3Int hotspotPosition, Vector3Int atLocalPosition)
-		{
-			Profiler.BeginSample("DirectExposure");
-
-			//Calculate world position
-			var hotspotWorldPosition = MatrixManager.LocalToWorldInt(hotspotPosition, matrix.MatrixInfo);
-			var atWorldPosition = MatrixManager.LocalToWorldInt(atLocalPosition, matrix.MatrixInfo);
-
-			//Update fire exposure, reusing it to avoid creating GC.
-			applyExposure.Update(false, hotspots[hotspotPosition], hotspotWorldPosition, atLocalPosition,
-				atWorldPosition);
-
-			matrix.ServerObjects.InvokeOnObjects(applyExposure, atLocalPosition);
-
-			//Expose the tiles
-			foreach (var tilemapDamage in tilemapDamages)
-			{
-				tilemapDamage.OnExposed(applyExposure.FireExposure);
-			}
-
-			Profiler.EndSample();
-		}
-
-		private void SideExposure(Vector3Int hotspotPosition, Vector3Int atLocalPosition)
-		{
-			Profiler.BeginSample("SideExposure");
-
-			//Already exposed by a different hotspot
-			if (hotspots.ContainsKey(atLocalPosition))
+			finally
 			{
 				Profiler.EndSample();
-				return;
 			}
-
-			var metadata = metaDataLayer.Get(atLocalPosition);
-			if (metadata.IsOccupied == false)
-			{
-				//Atmos can pass here, so no need to check side exposure (nothing to brush up against)
-				Profiler.EndSample();
-				return;
-			}
-
-			//Calculate world position
-			var hotspotWorldPosition = MatrixManager.LocalToWorldInt(hotspotPosition, matrix.MatrixInfo);
-			var atWorldPosition = MatrixManager.LocalToWorldInt(atLocalPosition, matrix.MatrixInfo);
-
-			//Update fire exposure, reusing it to avoid creating GC.
-			applyExposure.Update(false, hotspots[hotspotPosition], hotspotWorldPosition, atLocalPosition,
-				atWorldPosition);
-
-			//Only expose to atmos impassable objects, since those are the things the flames would actually brush up against
-			matrix.ServerObjects.InvokeOnObjects(applyExposure, atLocalPosition);
-
-			//Expose the tiles there
-			foreach (var tilemapDamage in tilemapDamages)
-			{
-				tilemapDamage.OnExposed(applyExposure.FireExposure);
-			}
-
-			Profiler.EndSample();
 		}
-
 
 		public void AddWindEvent(MetaDataNode node, Vector2Int windDirection, float pressureDifference)
 		{
 			if (node != MetaDataNode.None && pressureDifference > AtmosConstants.MinWindForce
 										  && windDirection != Vector2Int.zero)
 			{
-				winds.AddIfMissing(node);
-
-				node.WindForce = (node.WindForce * ((RollingAverageN - 1) / RollingAverageN)) +
-				                 (pressureDifference  * PushMultiplier) / RollingAverageN;
-				node.WindDirection = windDirection;
+				lock (winds)
+				{
+					// Only active winds have a non-zero direction. Update both under the same lock.
+					if (!node.HasWind) winds.Add(node);
+					node.WindForce = node.WindForce * ((RollingAverageN - 1) / RollingAverageN) +
+					                 (pressureDifference * PushMultiplier) / RollingAverageN;
+					node.WindDirection = windDirection;
+				}
 			}
 		}
 
@@ -527,39 +502,13 @@ namespace US13.Tilemaps.Behaviours.Meta.Atmospherics
 		/// So we can avoid GC caused by creating lambdas, we create one instance of this and re-use it when
 		/// applying a fire exposure to multiple objects
 		/// </summary>
-		private class ApplyExposure : IRegisterTileAction
+		private sealed class ApplyExposure : IRegisterTileAction
 		{
-			private FireExposure fireExposure = new FireExposure();
-			public FireExposure FireExposure => fireExposure;
-			private bool isSideExposure;
-
-			/// <summary>
-			/// Modify this exposure to be for a different node / tile
-			/// </summary>
-			/// <param name="hotspotNode"></param>
-			/// <param name="hotspotWorldPosition"></param>
-			/// <param name="atLocalPosition"></param>
-			/// <param name="atWorldPosition"></param>
-			public void Update(bool isSideExposure, MetaDataNode hotspotNode, Vector3Int hotspotWorldPosition,
-				Vector3Int atLocalPosition, Vector3Int atWorldPosition)
-			{
-				this.isSideExposure = isSideExposure;
-				FireExposure.Update(hotspotNode, hotspotWorldPosition, atLocalPosition, atWorldPosition);
-			}
+			public readonly FireExposure FireExposure = new FireExposure();
 
 			public void Invoke(RegisterTile registerTile)
 			{
-				if (isSideExposure)
-				{
-					if (registerTile.IsAtmosPassable(FireExposure.HotspotLocalPosition, true))
-					{
-						registerTile.OnExposed(FireExposure);
-					}
-				}
-				else
-				{
-					registerTile.OnExposed(FireExposure);
-				}
+				registerTile.OnExposed(FireExposure);
 			}
 		}
 	}
